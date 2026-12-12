@@ -19,6 +19,8 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Base64
 import android.view.KeyEvent
@@ -40,7 +42,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var mediaPlayer: MediaPlayer? = null
     private var screenReceiver: BroadcastReceiver? = null
-    private var bootSequenceStarted = false
+    private var hasGreetedOnBoot = false
 
     private val pickBgLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -104,9 +106,11 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                if (!bootSequenceStarted) {
-                    bootSequenceStarted = true
-                    startBootAudioSequence()
+                if (!hasGreetedOnBoot) {
+                    hasGreetedOnBoot = true
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
+                    }, 500)
                 }
             }
         }
@@ -118,10 +122,7 @@ class MainActivity : AppCompatActivity() {
         screenReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_SCREEN_ON) {
-                    runOnUiThread {
-                        webView.evaluateJavascript("window.replayBootIntro && window.replayBootIntro()", null)
-                    }
-                    startBootAudioSequence()
+                    playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
                 }
             }
         }
@@ -146,14 +147,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun releasePlayer() {
-        try {
-            mediaPlayer?.stop()
-        } catch (_: Exception) {
-        }
-        try {
-            mediaPlayer?.release()
-        } catch (_: Exception) {
-        }
+        try { mediaPlayer?.stop() } catch (_: Exception) {}
+        try { mediaPlayer?.release() } catch (_: Exception) {}
         mediaPlayer = null
     }
 
@@ -166,7 +161,7 @@ class MainActivity : AppCompatActivity() {
                     .setAudioAttributes(
                         AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
                     .build()
@@ -178,19 +173,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startBootAudioSequence() {
-        playRawAudio(R.raw.boot_chime, null) {
-            playRawAudio(R.raw.atlas_contigo, null) {
-                runOnUiThread {
-                    webView.evaluateJavascript("window.finishBootIntro && window.finishBootIntro()", null)
-                }
-                playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
-            }
-        }
-    }
-
     @Suppress("DEPRECATION")
-    private fun playRawAudio(resId: Int, visualText: String?, onDone: (() -> Unit)? = null) {
+    private fun playRawAudio(resId: Int, visualText: String?) {
         runOnUiThread {
             try {
                 releasePlayer()
@@ -201,7 +185,7 @@ class MainActivity : AppCompatActivity() {
                     mp.setAudioAttributes(
                         AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build()
                     )
                 } else {
@@ -210,13 +194,9 @@ class MainActivity : AppCompatActivity() {
                 mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                 afd.close()
                 mp.setVolume(1.0f, 1.0f)
-                mp.setOnCompletionListener {
-                    releasePlayer()
-                    onDone?.invoke()
-                }
+                mp.setOnCompletionListener { releasePlayer() }
                 mp.setOnErrorListener { _, _, _ ->
                     releasePlayer()
-                    onDone?.invoke()
                     true
                 }
                 mp.prepare()
@@ -229,11 +209,7 @@ class MainActivity : AppCompatActivity() {
                         null
                     )
                 }
-            } catch (e: Exception) {
-                try {
-                    android.widget.Toast.makeText(this, "Audio err: " + e.message, android.widget.Toast.LENGTH_SHORT).show()
-                } catch (_: Exception) {}
-                onDone?.invoke()
+            } catch (_: Exception) {
             }
         }
     }
@@ -306,10 +282,10 @@ class MainActivity : AppCompatActivity() {
     inner class AtlasBridge {
         @JavascriptInterface
         fun playVoice(kind: String) {
-            when (kind) {
-                "inactivo" -> playRawAudio(R.raw.atlas_inactivo, "¿Vas a seguir viendo la tele?")
-                "contigo"  -> playRawAudio(R.raw.atlas_contigo, "ATLAS contigo")
-                else       -> playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
+            if (kind == "inactivo") {
+                playRawAudio(R.raw.atlas_inactivo, "¿Vas a seguir viendo la tele?")
+            } else {
+                playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
             }
         }
 

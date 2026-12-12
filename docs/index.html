@@ -615,69 +615,10 @@
     font-weight: 600;
   }
 
-  /* Animación 3D inicial PHILCO TV sobre fondo negro a 60fps */
-  #boot-intro {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    background: #000000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    opacity: 1;
-    transition: opacity 0.45s ease;
-    pointer-events: auto;
-  }
-  #boot-intro.hide {
-    opacity: 0;
-    pointer-events: none;
-  }
-  #boot-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-  #boot-title-wrap {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    opacity: 0;
-    transform: scale(0.90);
-    transition: opacity 0.85s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  #boot-title-wrap.show {
-    opacity: 1;
-    transform: scale(1);
-  }
-  #boot-title {
-    font-size: clamp(46px, 7.2vw, 88px);
-    font-weight: 900;
-    letter-spacing: 12px;
-    color: #ffffff;
-    text-transform: uppercase;
-    text-shadow: 0 0 36px rgba(56, 189, 248, 0.42);
-  }
-  #boot-line {
-    width: 140px;
-    height: 3px;
-    margin: 14px auto 0;
-    border-radius: 999px;
-    background: linear-gradient(90deg, transparent, #38bdf8, #a5b4fc, transparent);
-  }
-
   #bg-file-input { display: none; }
 </style>
 </head>
 <body data-shape="squircle">
-  <div id="boot-intro">
-    <canvas id="boot-canvas"></canvas>
-    <div id="boot-title-wrap">
-      <div id="boot-title">PHILCO TV</div>
-      <div id="boot-line"></div>
-    </div>
   </div>
   <div id="bg-layer"></div>
   <div id="bg-vignette"></div>
@@ -1003,77 +944,91 @@
   /* Voz fluida pregrabada para ATLAS */
   let orbBoost = 0;
   let speechTimer = null;
-  let currentAudio = null;
   let pendingBootGreeting = false;
+  let audioUnlocked = false;
 
-  const audioHola = new Audio("atlas_hola.mp3");
-  audioHola.preload = "auto";
-  audioHola.load();
-  const audioInactivo = new Audio("atlas_inactivo.mp3");
-  audioInactivo.preload = "auto";
-  audioInactivo.load();
+  const SRC_HOLA = "atlas_hola.mp3";
+  const SRC_INACTIVO = "atlas_inactivo.mp3";
+  const atlasPlayer = new Audio();
+  atlasPlayer.preload = "auto";
 
-  window.showAtlasSpeech = function(text) {
+  window.showAtlasSpeech = function(text, persistMs) {
     const speech = document.getElementById("atlas-speech");
     speech.textContent = text;
     speech.classList.add("visible");
     orbBoost = 1.0;
     if (speechTimer) clearTimeout(speechTimer);
-    speechTimer = setTimeout(() => {
-      speech.classList.remove("visible");
-    }, 3200);
+    if (persistMs !== 0) {
+      speechTimer = setTimeout(() => {
+        speech.classList.remove("visible");
+      }, persistMs || 3400);
+    }
   };
 
-  function playAtlasPhrase(kind, audioObj, text) {
+  function playAtlasPhrase(kind, src, text) {
     if (window.AtlasTV && AtlasTV.playVoice) {
       AtlasTV.playVoice(kind);
       return;
     }
     try {
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio.currentTime = 0;
-      }
-      currentAudio = audioObj;
-      audioObj.currentTime = 0;
-      audioObj.onplaying = () => window.showAtlasSpeech(text);
-      audioObj.onended = () => {
+      atlasPlayer.pause();
+      atlasPlayer.src = src;
+      atlasPlayer.currentTime = 0;
+      atlasPlayer.onplaying = () => {
+        audioUnlocked = true;
+        pendingBootGreeting = false;
+        window.showAtlasSpeech(text, 3400);
+      };
+      atlasPlayer.onended = () => {
         if (speechTimer) clearTimeout(speechTimer);
         speechTimer = setTimeout(() => document.getElementById("atlas-speech").classList.remove("visible"), 700);
       };
-      const p = audioObj.play();
+      const p = atlasPlayer.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => {
-          pendingBootGreeting = true;
-          document.getElementById("atlas-speech").classList.remove("visible");
+          if (kind === "hola") {
+            pendingBootGreeting = true;
+            window.showAtlasSpeech("Hola, bienvenido (clic o tecla para activar voz)", 0);
+          }
         });
       }
     } catch (_) {
-      window.showAtlasSpeech(text);
+      window.showAtlasSpeech(text, 3400);
     }
   }
 
   function greetAtlas() {
     pendingBootGreeting = false;
-    playAtlasPhrase("hola", audioHola, "Hola, bienvenido");
+    playAtlasPhrase("hola", SRC_HOLA, "Hola, bienvenido");
   }
 
   function askIdleAtlas() {
-    playAtlasPhrase("inactivo", audioInactivo, "¿Vas a seguir viendo la tele?");
+    playAtlasPhrase("inactivo", SRC_INACTIVO, "¿Vas a seguir viendo la tele?");
   }
 
   let idleTimer = null;
   const IDLE_MS = 60000;
 
   function resetIdleTimer() {
-    if (pendingBootGreeting) greetAtlas();
     if (idleTimer) clearTimeout(idleTimer);
     idleTimer = setTimeout(askIdleAtlas, IDLE_MS);
   }
 
-  ["keydown", "mousedown", "mousemove", "touchstart", "click"].forEach(evt => {
-    document.addEventListener(evt, resetIdleTimer, { passive: true });
+  function handleUserGesture() {
+    if (!audioUnlocked || pendingBootGreeting) {
+      if (pendingBootGreeting) {
+        greetAtlas();
+      } else {
+        audioUnlocked = true;
+      }
+    }
+    resetIdleTimer();
+  }
+
+  ["keydown", "pointerdown", "touchstart", "click"].forEach(evt => {
+    document.addEventListener(evt, handleUserGesture, { passive: true });
   });
+  document.addEventListener("mousemove", resetIdleTimer, { passive: true });
   resetIdleTimer();
 
   window.handleTvBack = function() {
@@ -1304,113 +1259,6 @@
       e.preventDefault();
     }
   });
-
-
-  /* Animación 3D 60fps de esferas y cintas en negro + PHILCO TV */
-  (function initBootIntro() {
-    const intro = document.getElementById("boot-intro");
-    const titleWrap = document.getElementById("boot-title-wrap");
-    const canvas = document.getElementById("boot-canvas");
-    const ctx = canvas.getContext("2d");
-
-    let running = true;
-    let startTs = performance.now();
-    let rafId = null;
-
-    const spheres = [
-      { r: 16, orbit: 155, speed: 1.4, phase: 0.2, c1: "#e0f2fe", c2: "#38bdf8" },
-      { r: 11, orbit: 120, speed: -1.8, phase: 1.4, c1: "#f8fafc", c2: "#818cf8" },
-      { r: 20, orbit: 195, speed: 1.1, phase: 2.6, c1: "#f1f5f9", c2: "#0284c7" },
-      { r: 9,  orbit: 95,  speed: 2.2, phase: 3.8, c1: "#ffffff", c2: "#10e88a" },
-      { r: 14, orbit: 170, speed: -1.3, phase: 4.9, c1: "#e2e8f0", c2: "#6366f1" },
-      { r: 8,  orbit: 138, speed: 1.9, phase: 5.5, c1: "#ffffff", c2: "#38bdf8" }
-    ];
-
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    resize();
-
-    function draw(ts) {
-      if (!running) return;
-      rafId = requestAnimationFrame(draw);
-      const elapsed = (ts - startTs) / 1000;
-      const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2;
-
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, W, H);
-
-      // Explosión suave y convergencia hacia el centro
-      const converge = Math.max(0.28, 1.35 - elapsed * 0.32);
-
-      // Cintas orbitales 3D
-      for (let k = 0; k < 3; k++) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(elapsed * (0.9 + k * 0.35) + k * 1.1);
-        ctx.strokeStyle = k === 1 ? "rgba(56, 189, 248, 0.45)" : "rgba(255, 255, 255, 0.32)";
-        ctx.lineWidth = 3.5 - k * 0.7;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 185 * converge, 68 * converge, 0, 0, Math.PI * 1.35);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Esferas 3D flotantes
-      for (const sp of spheres) {
-        const a = elapsed * sp.speed + sp.phase;
-        const x = cx + Math.cos(a) * sp.orbit * converge;
-        const y = cy + Math.sin(a * 1.15) * (sp.orbit * 0.52) * converge;
-        const g = ctx.createRadialGradient(x - sp.r * 0.3, y - sp.r * 0.3, sp.r * 0.1, x, y, sp.r);
-        g.addColorStop(0, sp.c1);
-        g.addColorStop(0.65, sp.c2);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, sp.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (elapsed > 1.35 && !titleWrap.classList.contains("show")) {
-        titleWrap.classList.add("show");
-      }
-    }
-
-    window.finishBootIntro = function() {
-      intro.classList.add("hide");
-      setTimeout(() => {
-        running = false;
-        intro.style.display = "none";
-        if (rafId) cancelAnimationFrame(rafId);
-      }, 480);
-    };
-
-    window.replayBootIntro = function() {
-      running = true;
-      startTs = performance.now();
-      titleWrap.classList.remove("show");
-      intro.style.display = "flex";
-      intro.classList.remove("hide");
-      requestAnimationFrame(draw);
-    };
-
-    requestAnimationFrame(draw);
-
-    // En vista previa web: chime -> "ATLAS contigo" durante el logo -> entra a apps y dice "Hola, bienvenido"
-    if (!window.AtlasTV) {
-      const chime = new Audio("boot_chime.mp3");
-      chime.play().catch(() => {});
-      setTimeout(() => {
-        const contigo = new Audio("atlas_contigo.mp3");
-        contigo.play().catch(() => {});
-        setTimeout(() => {
-          window.finishBootIntro();
-          greetAtlas();
-        }, 1600);
-      }, 4000);
-    }
-  })();
 
   window.applySavedBg();
   loadApps();
