@@ -11,16 +11,27 @@ android {
         applicationId "com.rojas.atlastv"
         minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName "3.0"
+        versionCode 4
+        versionName "4.0"
+    }
+
+    signingConfigs {
+        fixed {
+            storeFile file('atlas-tv.keystore')
+            storePassword 'atlastv2026'
+            keyAlias 'atlastv'
+            keyPassword 'atlastv2026'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.fixed
         }
         debug {
             minifyEnabled false
+            signingConfig signingConfigs.fixed
         }
     }
 
