@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Base64
 import android.view.KeyEvent
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
@@ -53,6 +54,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         webView = WebView(this)
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         setContentView(webView)
 
         val ws: WebSettings = webView.settings
@@ -95,6 +97,19 @@ class MainActivity : AppCompatActivity() {
         val out = ByteArrayOutputStream()
         bmp.compress(Bitmap.CompressFormat.PNG, 90, out)
         return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    private fun launchSettingsSafe(action: String) {
+        runOnUiThread {
+            try {
+                startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+                try {
+                    startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                }
+            }
+        }
     }
 
     inner class AtlasBridge {
@@ -146,23 +161,22 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openSettings() {
-            runOnUiThread {
-                try {
-                    startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (_: Exception) {
-                }
-            }
+            launchSettingsSafe(Settings.ACTION_SETTINGS)
+        }
+
+        @JavascriptInterface
+        fun openWifiSettings() {
+            launchSettingsSafe(Settings.ACTION_WIFI_SETTINGS)
+        }
+
+        @JavascriptInterface
+        fun openDateSettings() {
+            launchSettingsSafe(Settings.ACTION_DATE_SETTINGS)
         }
 
         @JavascriptInterface
         fun openInputsOrDisplay() {
-            runOnUiThread {
-                try {
-                    startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (_: Exception) {
-                    openSettings()
-                }
-            }
+            launchSettingsSafe(Settings.ACTION_DISPLAY_SETTINGS)
         }
 
         @JavascriptInterface
@@ -183,6 +197,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun clearSavedBg() {
             getSharedPreferences("atlas_tv", MODE_PRIVATE).edit().remove("bg_data_url").apply()
+            runOnUiThread {
+                webView.evaluateJavascript("window.applySavedBg && window.applySavedBg()", null)
+            }
         }
     }
 }
