@@ -886,18 +886,23 @@
   let pendingBootGreeting = false;
 
   const audioHola = new Audio("atlas_hola.mp3");
+  audioHola.preload = "auto";
+  audioHola.load();
   const audioInactivo = new Audio("atlas_inactivo.mp3");
+  audioInactivo.preload = "auto";
+  audioInactivo.load();
 
   function playAtlasPhrase(audioObj, text) {
     const speech = document.getElementById("atlas-speech");
-    speech.textContent = text;
-    speech.classList.add("visible");
-    orbBoost = 1.0;
-
-    if (speechTimer) clearTimeout(speechTimer);
-    speechTimer = setTimeout(() => {
-      speech.classList.remove("visible");
-    }, 3800);
+    const showVisual = () => {
+      speech.textContent = text;
+      speech.classList.add("visible");
+      orbBoost = 1.0;
+      if (speechTimer) clearTimeout(speechTimer);
+      speechTimer = setTimeout(() => {
+        speech.classList.remove("visible");
+      }, 3200);
+    };
 
     try {
       if (currentAudio) {
@@ -906,11 +911,21 @@
       }
       currentAudio = audioObj;
       audioObj.currentTime = 0;
+      audioObj.onplaying = showVisual;
+      audioObj.onended = () => {
+        if (speechTimer) clearTimeout(speechTimer);
+        speechTimer = setTimeout(() => speech.classList.remove("visible"), 700);
+      };
       const p = audioObj.play();
       if (p && typeof p.catch === "function") {
-        p.catch(() => { pendingBootGreeting = true; });
+        p.catch(() => {
+          pendingBootGreeting = true;
+          speech.classList.remove("visible");
+        });
       }
-    } catch (_) {}
+    } catch (_) {
+      showVisual();
+    }
   }
 
   function greetAtlas() {
@@ -1060,7 +1075,7 @@
     }
 
     frame();
-    setTimeout(greetAtlas, 650);
+    greetAtlas();
   })();
 
   function demoSvg(name) {
