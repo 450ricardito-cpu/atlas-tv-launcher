@@ -7,23 +7,24 @@
 <style>
   :root {
     --accent: #38bdf8;
+    --accent-2: #818cf8;
     --mint: #10e88a;
-    --bg: #060911;
-    --surface: rgba(17, 24, 39, 0.72);
-    --surface-hover: rgba(30, 41, 59, 0.94);
-    --border: rgba(255, 255, 255, 0.11);
+    --bg: #050811;
+    --surface: rgba(15, 23, 42, 0.72);
+    --surface-hover: rgba(24, 36, 62, 0.94);
+    --border: rgba(255, 255, 255, 0.12);
     --text: #f8fafc;
     --muted: #94a3b8;
     --icon-radius: 22px;
-    --tile-w: 132px;
-    --tile-h: 132px;
+    --tile-w: 134px;
+    --tile-h: 134px;
     --icon-size: 66px;
   }
 
-  body[data-shape="squircle"] { --icon-radius: 22px; --tile-w: 132px; --tile-h: 132px; --icon-size: 66px; }
-  body[data-shape="circle"]   { --icon-radius: 50%;  --tile-w: 130px; --tile-h: 130px; --icon-size: 70px; }
+  body[data-shape="squircle"] { --icon-radius: 22px; --tile-w: 134px; --tile-h: 134px; --icon-size: 66px; }
+  body[data-shape="circle"]   { --icon-radius: 50%;  --tile-w: 132px; --tile-h: 132px; --icon-size: 70px; }
   body[data-shape="banner"]   { --icon-radius: 18px; --tile-w: 188px; --tile-h: 114px; --icon-size: 56px; }
-  body[data-shape="square"]   { --icon-radius: 12px; --tile-w: 130px; --tile-h: 130px; --icon-size: 64px; }
+  body[data-shape="square"]   { --icon-radius: 12px; --tile-w: 132px; --tile-h: 132px; --icon-size: 64px; }
 
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
@@ -51,9 +52,9 @@
     position: fixed; inset: 0; z-index: 1;
     background: linear-gradient(
       180deg,
-      rgba(5, 8, 16, 0.65) 0%,
+      rgba(5, 8, 16, 0.66) 0%,
       rgba(5, 8, 16, 0.22) 42%,
-      rgba(5, 8, 16, 0.86) 100%
+      rgba(5, 8, 16, 0.88) 100%
     );
   }
 
@@ -79,13 +80,16 @@
     text-align: center;
     font-size: 21px;
     font-weight: 800;
-    letter-spacing: 5px;
+    letter-spacing: 5.5px;
     text-transform: uppercase;
     color: #f8fafc;
-    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+    text-shadow: 0 2px 20px rgba(56, 189, 248, 0.25);
   }
 
+  /* Widget futurista Wi-Fi + Reloj */
   .clock-widget {
+    position: relative;
+    overflow: hidden;
     grid-column: 3;
     justify-self: end;
     display: inline-flex;
@@ -93,27 +97,41 @@
     gap: 15px;
     padding: 10px 22px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.09);
-    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(56, 189, 248, 0.06));
+    border: 1.5px solid rgba(255, 255, 255, 0.20);
     color: #ffffff;
     cursor: pointer;
     outline: none;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
     will-change: transform;
+  }
+
+  .clock-widget::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform 0.55s ease;
+  }
+
+  .clock-widget:focus::after,
+  .clock-widget:hover::after {
+    transform: translateX(120%);
   }
 
   .clock-widget:focus,
   .clock-widget:hover {
-    transform: scale(1.05);
+    transform: scale(1.06) translateZ(0);
     border-color: var(--accent);
-    background: rgba(56, 189, 248, 0.16);
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
   }
 
   .clock-widget svg {
     width: 26px;
     height: 26px;
-    stroke: rgba(248, 250, 252, 0.92);
+    stroke: rgba(248, 250, 252, 0.94);
     fill: none;
     stroke-width: 2.1;
     stroke-linecap: round;
@@ -180,15 +198,18 @@
     align-items: flex-start;
     max-height: 55vh;
     overflow-y: auto;
-    padding: 12px 6px;
+    padding: 14px 8px;
     scrollbar-width: none;
   }
   #apps-grid::-webkit-scrollbar { display: none; }
 
+  /* Tarjetas futuristas con destello y halo neón animado */
   .app-card {
+    position: relative;
+    overflow: hidden;
     width: var(--tile-w);
     height: var(--tile-h);
-    background: var(--surface);
+    background: linear-gradient(155deg, rgba(22, 32, 54, 0.78), rgba(10, 15, 28, 0.86));
     border: 2px solid var(--border);
     border-radius: var(--icon-radius);
     padding: 12px 10px;
@@ -201,13 +222,28 @@
     outline: none;
     will-change: transform;
     transform: translateZ(0);
-    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 0.16s ease,
-                background 0.16s ease,
-                box-shadow 0.16s ease,
-                border-radius 0.2s ease,
-                width 0.2s ease,
-                height 0.2s ease;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.2s ease,
+                background 0.2s ease,
+                box-shadow 0.2s ease,
+                border-radius 0.22s ease,
+                width 0.22s ease,
+                height 0.22s ease;
+  }
+
+  .app-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 20%, rgba(56, 189, 248, 0.22) 50%, transparent 80%);
+    transform: translateX(-130%);
+    transition: transform 0.55s ease;
+    pointer-events: none;
+  }
+
+  .app-card:focus::before,
+  .app-card:hover::before {
+    transform: translateX(130%);
   }
 
   .app-icon-wrap {
@@ -219,8 +255,8 @@
     align-items: center;
     justify-content: center;
     background: rgba(255, 255, 255, 0.06);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
-    transition: border-radius 0.2s ease;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: border-radius 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     flex-shrink: 0;
   }
 
@@ -247,12 +283,22 @@
 
   .app-card:focus,
   .app-card:hover {
-    transform: translateY(-4px) scale(1.07) translateZ(0);
+    transform: translateY(-6px) scale(1.08) translateZ(0);
     border-color: var(--accent);
-    background: var(--surface-hover);
-    box-shadow: 0 14px 32px rgba(56, 189, 248, 0.25);
+    background: linear-gradient(155deg, rgba(30, 48, 82, 0.96), rgba(14, 22, 42, 0.96));
+    box-shadow: 0 0 26px rgba(56, 189, 248, 0.38), 0 16px 34px rgba(0, 0, 0, 0.55);
   }
 
+  .app-card:focus .app-icon-wrap,
+  .app-card:hover .app-icon-wrap {
+    transform: scale(1.06);
+  }
+
+  .app-card:active {
+    transform: translateY(-2px) scale(0.98) translateZ(0);
+  }
+
+  /* Barra inferior futurista con animación de brillo */
   footer {
     display: flex;
     align-items: center;
@@ -263,15 +309,18 @@
   .inputs-dock {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 8px 12px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.74);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.84), rgba(8, 13, 26, 0.90));
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     flex-wrap: wrap;
   }
 
   .dock-btn {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -279,25 +328,62 @@
     border: 1.5px solid transparent;
     color: #cbd5e1;
     border-radius: 999px;
-    padding: 8px 15px;
+    padding: 9px 16px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     outline: none;
-    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.18s ease,
+                background 0.18s ease,
+                color 0.18s ease,
+                box-shadow 0.18s ease;
+    will-change: transform;
   }
-  .dock-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  .dock-btn::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 22%;
+    right: 22%;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--mint));
+    transform: scaleX(0);
+    transition: transform 0.22s ease;
+  }
+
+  .dock-btn svg {
+    width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2;
+    transition: transform 0.18s ease;
+  }
+
   .dock-btn:focus, .dock-btn:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.10);
-    border-color: rgba(56, 189, 248, 0.8);
-    transform: translateY(-1px);
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(16, 232, 138, 0.10));
+    border-color: rgba(56, 189, 248, 0.85);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.30);
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  .dock-btn:focus::after, .dock-btn:hover::after {
+    transform: scaleX(1);
+  }
+
+  .dock-btn:focus svg, .dock-btn:hover svg {
+    transform: scale(1.12);
+    stroke: var(--accent);
+  }
+
+  .dock-btn:active {
+    transform: scale(0.96);
   }
 
   .dock-sep {
     width: 1px;
     height: 18px;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.14);
   }
 
   /* Burbuja exacta de ATLAS */
@@ -360,12 +446,12 @@
     display: block;
   }
 
-  /* Barra lateral derecha de Ajustes TV (estilo Google TV) */
+  /* Barra lateral derecha de Ajustes TV */
   #drawer-backdrop {
     position: fixed;
     inset: 0;
     z-index: 38;
-    background: rgba(3, 6, 14, 0.55);
+    background: rgba(3, 6, 14, 0.58);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.22s ease;
@@ -382,9 +468,9 @@
     bottom: 0;
     z-index: 42;
     width: min(440px, 92vw);
-    background: rgba(10, 15, 28, 0.96);
-    border-left: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.75);
+    background: linear-gradient(180deg, rgba(12, 18, 34, 0.98), rgba(7, 10, 20, 0.98));
+    border-left: 1.5px solid rgba(56, 189, 248, 0.28);
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.78);
     padding: 26px 24px;
     display: flex;
     flex-direction: column;
@@ -417,7 +503,7 @@
     max-height: 86vh;
     overflow-y: auto;
     background: #0c1322;
-    border: 1.5px solid rgba(56, 189, 248, 0.35);
+    border: 1.5px solid rgba(56, 189, 248, 0.38);
     border-radius: 24px;
     padding: 24px 26px;
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
@@ -448,10 +534,12 @@
     font-weight: 600;
     cursor: pointer;
     outline: none;
+    transition: all 0.16s ease;
   }
   .modal-close:focus, .modal-close:hover {
     border-color: var(--accent);
     background: rgba(56, 189, 248, 0.22);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
   }
 
   .settings-group {
@@ -461,7 +549,7 @@
     padding: 14px 15px;
     border-radius: 16px;
     background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .settings-label {
@@ -481,24 +569,26 @@
   .opt-btn {
     padding: 9px 14px;
     border-radius: 11px;
-    background: rgba(15, 23, 42, 0.88);
-    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(145deg, rgba(18, 28, 48, 0.92), rgba(11, 17, 32, 0.94));
+    border: 1.5px solid rgba(255, 255, 255, 0.13);
     color: #e2e8f0;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     outline: none;
-    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
   }
   .opt-btn:focus, .opt-btn:hover {
-    transform: scale(1.03);
+    transform: translateY(-1px) scale(1.04);
     border-color: var(--accent);
-    background: rgba(56, 189, 248, 0.18);
+    background: rgba(56, 189, 248, 0.20);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
     color: #ffffff;
   }
   .opt-btn.active {
     border-color: var(--mint);
     background: rgba(16, 232, 138, 0.16);
+    box-shadow: 0 0 14px rgba(16, 232, 138, 0.22);
     color: #ffffff;
   }
 
@@ -543,10 +633,12 @@
     font-weight: 600;
     cursor: pointer;
     outline: none;
+    transition: all 0.16s ease;
   }
   .wifi-row:focus, .wifi-row:hover {
     border-color: var(--accent);
-    background: rgba(56, 189, 248, 0.16);
+    background: rgba(56, 189, 248, 0.18);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
   }
   .wifi-status {
     font-size: 12px;
