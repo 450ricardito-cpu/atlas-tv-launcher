@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PHILCO TV</title>
+<style>
+  :root {
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --mint: #10e88a;
+    --bg: #050811;
+    --surface: rgba(15, 23, 42, 0.72);
+    --surface-hover: rgba(24, 36, 62, 0.94);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --icon-radius: 22px;
+    --tile-w: 134px;
+    --tile-h: 134px;
+    --icon-size: 66px;
+  }
+
+  body[data-shape="squircle"] { --icon-radius: 22px; --tile-w: 134px; --tile-h: 134px; --icon-size: 66px; }
+  body[data-shape="circle"]   { --icon-radius: 50%;  --tile-w: 132px; --tile-h: 132px; --icon-size: 70px; }
+  body[data-shape="banner"]   { --icon-radius: 18px; --tile-w: 188px; --tile-h: 114px; --icon-size: 56px; }
+  body[data-shape="square"]   { --icon-radius: 12px; --tile-w: 132px; --tile-h: 132px; --icon-size: 64px; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: 'Google Sans', 'Segoe UI', Roboto, Inter, system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  #bg-layer {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 65% 55% at 15% 15%, rgba(56, 189, 248, 0.16), transparent 65%),
+      radial-gradient(ellipse 55% 55% at 88% 82%, rgba(99, 102, 241, 0.18), transparent 65%),
+      radial-gradient(ellipse 40% 40% at 55% 45%, rgba(16, 232, 138, 0.06), transparent 70%),
+      linear-gradient(160deg, #05070e 0%, #0b1222 50%, #070a13 100%);
+    background-size: cover;
+    background-position: center;
+    transform: translateZ(0);
+    transition: background-image 0.35s ease;
+  }
+
+  #bg-vignette {
+    position: fixed; inset: 0; z-index: 1;
+    background: linear-gradient(
+      180deg,
+      rgba(5, 8, 16, 0.66) 0%,
+      rgba(5, 8, 16, 0.22) 42%,
+      rgba(5, 8, 16, 0.88) 100%
+    );
+  }
+
+  #shell {
+    position: relative; z-index: 2;
+    width: 100%; height: 100%;
+    padding: 28px 52px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .brand-center {
+    grid-column: 2;
+    justify-self: center;
+    text-align: center;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 5.5px;
+    text-transform: uppercase;
+    color: #f8fafc;
+    text-shadow: 0 2px 20px rgba(56, 189, 248, 0.25);
+  }
+
+  /* Widget futurista Wi-Fi + Reloj */
+  .clock-widget {
+    position: relative;
+    overflow: hidden;
+    grid-column: 3;
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(56, 189, 248, 0.06));
+    border: 1.5px solid rgba(255, 255, 255, 0.20);
+    color: #ffffff;
+    cursor: pointer;
+    outline: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    will-change: transform;
+  }
+
+
+
+  .clock-widget:focus,
+  .clock-widget:hover {
+    transform: scale(1.06) translateZ(0);
+    border-color: var(--accent);
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .clock-widget svg {
+    width: 26px;
+    height: 26px;
+    stroke: rgba(248, 250, 252, 0.94);
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  .clock-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.05;
+  }
+
+  #clock-time {
+    font-size: 33px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+
+  #clock-date {
+    font-size: 11px;
+    font-weight: 500;
+    color: #cbd5e1;
+    text-transform: capitalize;
+    margin-top: 3px;
+    display: none;
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 10px 0;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #f1f5f9;
+  }
+
+  #shape-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  #apps-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: flex-start;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding: 14px 8px;
+    scrollbar-width: none;
+  }
+  #apps-grid::-webkit-scrollbar { display: none; }
+
+  /* Tarjetas futuristas con destello y halo neón animado */
+  .app-card {
+    position: relative;
+    overflow: hidden;
+    width: var(--tile-w);
+    height: var(--tile-h);
+    background: linear-gradient(155deg, rgba(22, 32, 54, 0.78), rgba(10, 15, 28, 0.86));
+    border: 2px solid var(--border);
+    border-radius: var(--icon-radius);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    outline: none;
+    will-change: transform;
+    transform: translateZ(0);
+    transition: transform 0.12s ease-out, border-color 0.12s ease-out, background 0.12s ease-out;
+  }
+
+
+
+  .app-icon-wrap {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border-radius: calc(var(--icon-radius) * 0.72);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: border-radius 0.22s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    flex-shrink: 0;
+  }
+
+  body[data-shape="circle"] .app-icon-wrap { border-radius: 50%; }
+
+  .app-icon-wrap img,
+  .app-icon-wrap svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .app-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e2e8f0;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .app-card:focus,
+  .app-card:hover {
+    transform: scale3d(1.06, 1.06, 1);
+    border-color: var(--accent);
+    background: rgba(26, 42, 74, 0.95);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.32);
+  }
+
+  .app-card:focus .app-icon-wrap,
+  .app-card:hover .app-icon-wrap {
+    transform: scale(1.06);
+  }
+
+  .app-card:active {
+    transform: translateY(-2px) scale(0.98) translateZ(0);
+  }
+
+  /* Barra inferior futurista con animación de brillo */
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 140px;
+  }
+
+  .inputs-dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.84), rgba(8, 13, 26, 0.90));
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+  }
+
+  .dock-btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border: 1.5px solid transparent;
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.18s ease,
+                background 0.18s ease,
+                color 0.18s ease,
+                box-shadow 0.18s ease;
+    will-change: transform;
+  }
+
+  .dock-btn::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 22%;
+    right: 22%;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--mint));
+    transform: scaleX(0);
+    transition: transform 0.22s ease;
+  }
+
+  .dock-btn svg {
+    width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2;
+    transition: transform 0.18s ease;
+  }
+
+  .dock-btn:focus, .dock-btn:hover {
+    color: #ffffff;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(16, 232, 138, 0.10));
+    border-color: rgba(56, 189, 248, 0.85);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.30);
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  .dock-btn:focus::after, .dock-btn:hover::after {
+    transform: scaleX(1);
+  }
+
+  .dock-btn:focus svg, .dock-btn:hover svg {
+    transform: scale(1.12);
+    stroke: var(--accent);
+  }
+
+  .dock-btn:active {
+    transform: scale(0.96);
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  /* Burbuja exacta de ATLAS */
+  #atlas-orb-wrap {
+    position: fixed;
+    right: 26px;
+    bottom: 18px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #atlas-speech {
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(10, 14, 24, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    transform: translateX(10px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+  }
+
+  #atlas-speech.visible {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  #atlas-orb {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+
+  #atlas-orb:focus,
+  #atlas-orb:hover {
+    transform: scale(1.09);
+    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.28));
+  }
+
+  #atlas-orb-canvas {
+    width: 112px;
+    height: 112px;
+    display: block;
+  }
+
+  /* Barra lateral derecha de Ajustes TV */
+  #drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 38;
+    background: rgba(3, 6, 14, 0.58);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  #drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #settings-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 42;
+    width: min(440px, 92vw);
+    background: linear-gradient(180deg, rgba(12, 18, 34, 0.98), rgba(7, 10, 20, 0.98));
+    border-left: 1.5px solid rgba(56, 189, 248, 0.28);
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.78);
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    transform: translateX(105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  #settings-drawer.open {
+    transform: translateX(0);
+  }
+  #settings-drawer::-webkit-scrollbar { width: 5px; }
+  #settings-drawer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(3, 6, 14, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal-card {
+    width: min(520px, 94vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    background: #0c1322;
+    border: 1.5px solid rgba(56, 189, 248, 0.38);
+    border-radius: 24px;
+    padding: 24px 26px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-head h2 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+
+  .modal-close {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    border-radius: 999px;
+    padding: 7px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.16s ease;
+  }
+  .modal-close:focus, .modal-close:hover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.22);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+  }
+
+  .settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 15px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .settings-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    color: var(--muted);
+  }
+
+  .settings-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .opt-btn {
+    padding: 9px 14px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, rgba(18, 28, 48, 0.92), rgba(11, 17, 32, 0.94));
+    border: 1.5px solid rgba(255, 255, 255, 0.13);
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  }
+  .opt-btn:focus, .opt-btn:hover {
+    transform: translateY(-1px) scale(1.04);
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.20);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+    color: #ffffff;
+  }
+  .opt-btn.active {
+    border-color: var(--mint);
+    background: rgba(16, 232, 138, 0.16);
+    box-shadow: 0 0 14px rgba(16, 232, 138, 0.22);
+    color: #ffffff;
+  }
+
+  .manual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .tv-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+    color-scheme: dark;
+  }
+  .tv-input:focus {
+    border-color: var(--accent);
+  }
+
+  .wifi-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wifi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1.5px solid rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.16s ease;
+  }
+  .wifi-row:focus, .wifi-row:hover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.18);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+  }
+  .wifi-status {
+    font-size: 12px;
+    color: var(--mint);
+    font-weight: 600;
+  }
+
+  #bg-file-input { display: none; }
+</style>
+</head>
+<body data-shape="squircle">
+  <div id="bg-layer"></div>
+  <div id="bg-vignette"></div>
+  <input id="bg-file-input" type="file" accept="image/*" />
+
+  <div id="shell">
+    <header>
+      <div class="brand-center">PHILCO TV</div>
+
+      <button class="clock-widget nav-item" title="Redes Wi-Fi y Hora" onclick="openWifi()">
+        <svg viewBox="0 0 24 24">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+          <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+          <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+        <div class="clock-text">
+          <div id="clock-time">--:--</div>
+          <div id="clock-date"></div>
+        </div>
+      </button>
+    </header>
+
+    <main>
+      <div class="section-head">
+        <div class="section-title">Tus aplicaciones</div>
+        <div id="shape-pill">Estilo: Squircle</div>
+      </div>
+      <div id="apps-grid"></div>
+    </main>
+
+    <footer>
+      <div class="inputs-dock">
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>HDMI 1</span>
+        </button>
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>HDMI 2</span>
+        </button>
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>AV</span>
+        </button>
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-3-3m3 3l3-3"/><rect x="5" y="17" width="14" height="4" rx="1"/></svg>
+          <span>USB</span>
+        </button>
+        <div class="dock-sep"></div>
+        <button class="dock-btn nav-item" onclick="openSettingsDrawer()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Ajustes TV</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="atlas-orb-wrap">
+    <div id="atlas-speech">Hola, bienvenido</div>
+    <button id="atlas-orb" class="nav-item" title="ATLAS" onclick="greetAtlas()">
+      <canvas id="atlas-orb-canvas" width="160" height="160"></canvas>
+    </button>
+  </div>
+
+  <!-- Barra lateral derecha de Ajustes TV -->
+  <div id="drawer-backdrop" onclick="closeModals()"></div>
+  <aside id="settings-drawer" aria-label="Ajustes de TV">
+    <div class="modal-head">
+      <h2>Ajustes de TV</h2>
+      <button id="settings-close" class="modal-close drawer-item" onclick="closeModals()">Cerrar</button>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Fondo de pantalla</div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item" onclick="pickBg()">Elegir imagen</button>
+        <button class="opt-btn drawer-item" onclick="resetBg()">Restaurar original</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Forma de las aplicaciones</div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item shape-opt" data-shape="squircle" onclick="setShape('squircle')">Squircle</button>
+        <button class="opt-btn drawer-item shape-opt" data-shape="circle" onclick="setShape('circle')">Círculo</button>
+        <button class="opt-btn drawer-item shape-opt" data-shape="banner" onclick="setShape('banner')">Banner TV</button>
+        <button class="opt-btn drawer-item shape-opt" data-shape="square" onclick="setShape('square')">Cuadrado</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Hora y fecha</div>
+      <div class="settings-row">
+        <button id="btn-hour-fmt" class="opt-btn drawer-item" onclick="toggleHourFormat()">Formato: 24h</button>
+        <button id="btn-show-date" class="opt-btn drawer-item" onclick="toggleShowDate()">Fecha: No</button>
+      </div>
+      <div class="manual-grid">
+        <input id="manual-time" class="tv-input drawer-item" type="time" aria-label="Hora manual" />
+        <input id="manual-date" class="tv-input drawer-item" type="date" aria-label="Fecha manual" />
+      </div>
+      <div class="settings-row">
+        <button id="btn-apply-manual" class="opt-btn drawer-item" onclick="applyManualClock()">Aplicar manual</button>
+        <button id="btn-auto-clock" class="opt-btn drawer-item" onclick="resetAutoClock()">Automática</button>
+      </div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item" onclick="openDateSystem()">Ajustes del sistema</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Red y sistema</div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item" onclick="openWifi()">Redes Wi-Fi</button>
+        <button class="opt-btn drawer-item" onclick="loadApps(); closeModals();">Recargar apps</button>
+        <button class="opt-btn drawer-item" onclick="openSystemSettings()">Ajustes Android</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal Wi-Fi (para vista previa en PC o fallback) -->
+  <div id="wifi-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Redes Wi-Fi disponibles</h2>
+        <button id="wifi-close" class="modal-close modal-item" onclick="closeModals()">Cerrar</button>
+      </div>
+      <div class="wifi-list" id="wifi-list">
+        <button class="wifi-row modal-item" onclick="selectPreviewWifi(this)">
+          <span>FamiliaRojas_5G</span>
+          <span class="wifi-status">Conectada</span>
+        </button>
+        <button class="wifi-row modal-item" onclick="selectPreviewWifi(this)">
+          <span>FamiliaRojas_2.4G</span>
+          <span class="wifi-status" style="color:#94a3b8;">Disponible</span>
+        </button>
+        <button class="wifi-row modal-item" onclick="selectPreviewWifi(this)">
+          <span>Invitados_TV</span>
+          <span class="wifi-status" style="color:#94a3b8;">Disponible</span>
+        </button>
+      </div>
+      <div class="settings-row">
+        <button class="opt-btn modal-item" onclick="openSystemSettings()">Abrir ajustes de red del sistema</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const SHAPES = [
+    { key: "squircle", label: "Squircle" },
+    { key: "circle",   label: "Círculo" },
+    { key: "banner",   label: "Banner TV" },
+    { key: "square",   label: "Cuadrado" }
+  ];
+
+  let currentShape = localStorage.getItem("atlas_tv_shape_key") || "squircle";
+  let use24h = localStorage.getItem("atlas_tv_24h") !== "false";
+  let showDate = localStorage.getItem("atlas_tv_show_date") === "true";
+  let manualOffsetMs = Number(localStorage.getItem("atlas_tv_offset_ms") || 0);
+  let isManualClock = localStorage.getItem("atlas_tv_manual_clock") === "true";
+
+  function applyShape() {
+    const found = SHAPES.find(s => s.key === currentShape) || SHAPES[0];
+    document.body.setAttribute("data-shape", found.key);
+    document.getElementById("shape-pill").textContent = "Estilo: " + found.label;
+    document.querySelectorAll(".shape-opt").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-shape") === found.key);
+    });
+  }
+  applyShape();
+
+  function setShape(key) {
+    currentShape = key;
+    localStorage.setItem("atlas_tv_shape_key", key);
+    applyShape();
+  }
+
+  function getDisplayNow() {
+    return isManualClock ? new Date(Date.now() + manualOffsetMs) : new Date();
+  }
+
+  function syncManualInputs(d) {
+    const pad = n => String(n).padStart(2, "0");
+    document.getElementById("manual-time").value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    document.getElementById("manual-date").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function updateClock() {
+    const now = getDisplayNow();
+    document.getElementById("clock-time").textContent =
+      now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: !use24h });
+    const dateEl = document.getElementById("clock-date");
+    if (showDate) {
+      dateEl.style.display = "block";
+      dateEl.textContent = now.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
+    } else {
+      dateEl.style.display = "none";
+    }
+    document.getElementById("btn-hour-fmt").textContent = "Formato: " + (use24h ? "24h" : "12h");
+    document.getElementById("btn-show-date").textContent = "Fecha: " + (showDate ? "Sí" : "No");
+    document.getElementById("btn-apply-manual").classList.toggle("active", isManualClock);
+    document.getElementById("btn-auto-clock").classList.toggle("active", !isManualClock);
+  }
+  updateClock();
+  syncManualInputs(getDisplayNow());
+  setInterval(updateClock, 5000);
+
+  function toggleHourFormat() {
+    use24h = !use24h;
+    localStorage.setItem("atlas_tv_24h", String(use24h));
+    updateClock();
+  }
+
+  function toggleShowDate() {
+    showDate = !showDate;
+    localStorage.setItem("atlas_tv_show_date", String(showDate));
+    updateClock();
+  }
+
+  function applyManualClock() {
+    const tVal = document.getElementById("manual-time").value;
+    const dVal = document.getElementById("manual-date").value;
+    const base = getDisplayNow();
+    const partsDate = dVal ? dVal.split("-").map(Number) : [base.getFullYear(), base.getMonth() + 1, base.getDate()];
+    const partsTime = tVal ? tVal.split(":").map(Number) : [base.getHours(), base.getMinutes()];
+    const target = new Date(partsDate[0], partsDate[1] - 1, partsDate[2], partsTime[0], partsTime[1], 0);
+    if (!isNaN(target.getTime())) {
+      manualOffsetMs = target.getTime() - Date.now();
+      isManualClock = true;
+      localStorage.setItem("atlas_tv_offset_ms", String(manualOffsetMs));
+      localStorage.setItem("atlas_tv_manual_clock", "true");
+      updateClock();
+    }
+  }
+
+  function resetAutoClock() {
+    isManualClock = false;
+    manualOffsetMs = 0;
+    localStorage.setItem("atlas_tv_manual_clock", "false");
+    localStorage.setItem("atlas_tv_offset_ms", "0");
+    updateClock();
+    syncManualInputs(getDisplayNow());
+  }
+
+  window.applySavedBg = function() {
+    let url = "";
+    if (window.AtlasTV && AtlasTV.getSavedBg) {
+      url = AtlasTV.getSavedBg();
+    } else {
+      url = localStorage.getItem("atlas_tv_bg") || "";
+    }
+    document.getElementById("bg-layer").style.backgroundImage = url ? `url('${url}')` : "";
+  };
+
+  function pickBg() {
+    if (window.AtlasTV && AtlasTV.pickBackgroundImage) {
+      AtlasTV.pickBackgroundImage();
+    } else {
+      document.getElementById("bg-file-input").click();
+    }
+  }
+
+  function resetBg() {
+    localStorage.removeItem("atlas_tv_bg");
+    if (window.AtlasTV && AtlasTV.clearSavedBg) AtlasTV.clearSavedBg();
+    document.getElementById("bg-layer").style.backgroundImage = "";
+  }
+
+  document.getElementById("bg-file-input").addEventListener("change", function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try { localStorage.setItem("atlas_tv_bg", ev.target.result); } catch (_) {}
+      document.getElementById("bg-layer").style.backgroundImage = `url('${ev.target.result}')`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function openInputs() { if (window.AtlasTV) AtlasTV.openInputsOrDisplay(); }
+  function openSystemSettings() { if (window.AtlasTV) AtlasTV.openSettings(); }
+  function openDateSystem() {
+    if (window.AtlasTV && AtlasTV.openDateSettings) AtlasTV.openDateSettings();
+    else openSystemSettings();
+  }
+
+  function openSettingsDrawer() {
+    closeModals();
+    syncManualInputs(getDisplayNow());
+    document.getElementById("drawer-backdrop").classList.add("open");
+    document.getElementById("settings-drawer").classList.add("open");
+    document.getElementById("settings-close").focus();
+  }
+
+  function openWifi() {
+    if (window.AtlasTV && AtlasTV.openWifiSettings) {
+      AtlasTV.openWifiSettings();
+    } else {
+      closeModals();
+      document.getElementById("wifi-modal").classList.add("open");
+      document.getElementById("wifi-close").focus();
+    }
+  }
+
+  function selectPreviewWifi(el) {
+    document.querySelectorAll("#wifi-list .wifi-status").forEach(s => {
+      s.textContent = "Disponible";
+      s.style.color = "#94a3b8";
+    });
+    const st = el.querySelector(".wifi-status");
+    st.textContent = "Conectada";
+    st.style.color = "var(--mint)";
+  }
+
+  function closeModals() {
+    document.getElementById("drawer-backdrop").classList.remove("open");
+    document.getElementById("settings-drawer").classList.remove("open");
+    document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open"));
+    const first = document.querySelector("#apps-grid .app-card");
+    if (first) first.focus();
+  }
+
+  /* Voz fluida pregrabada para ATLAS */
+  let orbBoost = 0;
+  let speechTimer = null;
+  let currentAudio = null;
+  let pendingBootGreeting = false;
+
+  const audioHola = new Audio("atlas_hola.mp3");
+  audioHola.preload = "auto";
+  audioHola.load();
+  const audioInactivo = new Audio("atlas_inactivo.mp3");
+  audioInactivo.preload = "auto";
+  audioInactivo.load();
+
+  window.showAtlasSpeech = function(text) {
+    const speech = document.getElementById("atlas-speech");
+    speech.textContent = text;
+    speech.classList.add("visible");
+    orbBoost = 1.0;
+    if (speechTimer) clearTimeout(speechTimer);
+    speechTimer = setTimeout(() => {
+      speech.classList.remove("visible");
+    }, 3200);
+  };
+
+  function playAtlasPhrase(kind, audioObj, text) {
+    if (window.AtlasTV && AtlasTV.playVoice) {
+      AtlasTV.playVoice(kind);
+      return;
+    }
+    try {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      }
+      currentAudio = audioObj;
+      audioObj.currentTime = 0;
+      audioObj.onplaying = () => window.showAtlasSpeech(text);
+      audioObj.onended = () => {
+        if (speechTimer) clearTimeout(speechTimer);
+        speechTimer = setTimeout(() => document.getElementById("atlas-speech").classList.remove("visible"), 700);
+      };
+      const p = audioObj.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          pendingBootGreeting = true;
+          document.getElementById("atlas-speech").classList.remove("visible");
+        });
+      }
+    } catch (_) {
+      window.showAtlasSpeech(text);
+    }
+  }
+
+  function greetAtlas() {
+    pendingBootGreeting = false;
+    playAtlasPhrase("hola", audioHola, "Hola, bienvenido");
+  }
+
+  function askIdleAtlas() {
+    playAtlasPhrase("inactivo", audioInactivo, "¿Vas a seguir viendo la tele?");
+  }
+
+  let idleTimer = null;
+  const IDLE_MS = 60000;
+
+  function resetIdleTimer() {
+    if (pendingBootGreeting) greetAtlas();
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(askIdleAtlas, IDLE_MS);
+  }
+
+  ["keydown", "mousedown", "mousemove", "touchstart", "click"].forEach(evt => {
+    document.addEventListener(evt, resetIdleTimer, { passive: true });
+  });
+  resetIdleTimer();
+
+  window.handleTvBack = function() {
+    if (document.getElementById("settings-drawer").classList.contains("open") ||
+        document.querySelector(".modal-overlay.open")) {
+      closeModals();
+      return true;
+    }
+    const speech = document.getElementById("atlas-speech");
+    if (speech.classList.contains("visible")) {
+      speech.classList.remove("visible");
+      return true;
+    }
+    return false;
+  };
+
+  /* Esfera 3D de puntos + ecualizador radial + nodos orbitales */
+  (function initAtlasOrb() {
+    const canvas = document.getElementById("atlas-orb-canvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height, CX = W / 2, CY = H / 2;
+
+    const bgCache = document.createElement("canvas");
+    bgCache.width = W;
+    bgCache.height = H;
+    const bctx = bgCache.getContext("2d");
+    const bgGrad = bctx.createRadialGradient(CX, CY, 8, CX, CY, 40);
+    bgGrad.addColorStop(0, "rgba(255, 255, 255, 0.09)");
+    bgGrad.addColorStop(0.65, "rgba(15, 23, 42, 0.45)");
+    bgGrad.addColorStop(1, "rgba(6, 9, 17, 0)");
+    bctx.fillStyle = bgGrad;
+    bctx.beginPath();
+    bctx.arc(CX, CY, 40, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    bctx.lineWidth = 1;
+    bctx.beginPath();
+    bctx.arc(CX, CY, 68, 0, Math.PI * 2);
+    bctx.stroke();
+
+    const NUM_DOTS = 48;
+    const dots = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < NUM_DOTS; i++) {
+      const y = 1 - (i / (NUM_DOTS - 1)) * 2;
+      const r = Math.sqrt(1 - y * y);
+      const theta = goldenAngle * i;
+      dots.push({ x: Math.cos(theta) * r, y: y, z: Math.sin(theta) * r });
+    }
+
+    const NUM_BARS = 38;
+    let t = 0;
+    let lastTs = 0;
+
+    function frame(ts) {
+      requestAnimationFrame(frame);
+      if (ts - lastTs < 33) return;
+      lastTs = ts;
+
+      t += 0.045;
+      orbBoost *= 0.90;
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(bgCache, 0, 0);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(CX, CY, 58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let n = 0; n < 2; n++) {
+        const ang = t * 0.55 + n * Math.PI + 0.6;
+        const rOrb = n === 0 ? 58 : 68;
+        const nx = CX + Math.cos(ang) * rOrb;
+        const ny = CY + Math.sin(ang) * rOrb;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.beginPath();
+        ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const innerR = 31;
+      for (let i = 0; i < NUM_BARS; i++) {
+        const a = (i / NUM_BARS) * Math.PI * 2;
+        const sideWave = Math.pow(Math.abs(Math.cos(a)), 1.6);
+        const anim = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 0.55);
+        const len = 4 + sideWave * (7 + 7 * anim) + orbBoost * (6 + 6 * anim);
+        const x1 = CX + Math.cos(a) * innerR;
+        const y1 = CY + Math.sin(a) * innerR;
+        const x2 = CX + Math.cos(a) * (innerR + len);
+        const y2 = CY + Math.sin(a) * (innerR + len);
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.34 + sideWave * 0.45 + orbBoost * 0.2})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      const rotY = t * 0.45, cosY = Math.cos(rotY), sinY = Math.sin(rotY), sphereR = 23;
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        const rx = d.x * cosY - d.z * sinY;
+        const rz = d.x * sinY + d.z * cosY;
+        const scale = (rz + 1.6) / 2.6;
+        const px = CX + rx * sphereR;
+        const py = CY + d.y * sphereR;
+        const alpha = Math.max(0.16, Math.min(0.95, 0.28 + rz * 0.65));
+        const size = 1.0 + scale * 1.25;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    requestAnimationFrame(frame);
+    if (!window.AtlasTV) greetAtlas();
+  })();
+
+  function demoSvg(name) {
+    const map = {
+      "YouTube": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#dc2626"/><polygon points="26,20 46,32 26,44" fill="#ffffff"/></svg>`,
+      "Netflix": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#09090b"/><path d="M20 12h8l16 40h-8L20 12z" fill="#ef4444"/><rect x="20" y="12" width="7" height="40" fill="#b91c1c"/><rect x="37" y="12" width="7" height="40" fill="#b91c1c"/></svg>`,
+      "Prime Video": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0284c7"/><path d="M18 36c9 7 19 7 28 0" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="32" y="28" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" font-family="sans-serif">prime</text></svg>`,
+      "Disney+": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#1e3a8a"/><path d="M16 36a18 14 0 0 1 32-4" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round"/><text x="32" y="42" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" font-family="sans-serif">D+</text></svg>`,
+      "Spotify": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#16a34a"/><path d="M18 25c10-3 20-2 29 3M20 34c8-2 16-2 24 2M22 42c7-1.5 13-1 19 2" stroke="#052e16" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+      "TikTok": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#09090b"/><path d="M36 16v21a8 8 0 1 1-6-7.7V24a13 13 0 1 0 11 12.8V24a12 12 0 0 0 7 2.4V21a7 7 0 0 1-7-5h-5z" fill="#25f4ee" transform="translate(-1.5,-1)"/><path d="M36 16v21a8 8 0 1 1-6-7.7V24a13 13 0 1 0 11 12.8V24a12 12 0 0 0 7 2.4V21a7 7 0 0 1-7-5h-5z" fill="#fe2c55" transform="translate(1.5,1)"/><path d="M36 16v21a8 8 0 1 1-6-7.7V24a13 13 0 1 0 11 12.8V24a12 12 0 0 0 7 2.4V21a7 7 0 0 1-7-5h-5z" fill="#ffffff"/></svg>`,
+      "Super TV": `<svg viewBox="0 0 64 64"><defs><linearGradient id="stv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="64" height="64" fill="url(#stv)"/><rect x="14" y="18" width="36" height="24" rx="5" fill="none" stroke="#ffffff" stroke-width="3.2"/><polygon points="29,25 39,30 29,35" fill="#ffffff"/><path d="M24 47h16" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/></svg>`,
+      "Navegador": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#ffffff"/><path d="M47.4 32.4c0-1.2-.1-2.3-.3-3.4H32v6.5h8.7c-.4 2-1.5 3.7-3.2 4.8v4h5.2c3-2.8 4.7-6.9 4.7-11.9z" fill="#4285F4"/><path d="M32 48c4.3 0 8-1.4 10.7-3.9l-5.2-4c-1.4 1-3.3 1.6-5.5 1.6-4.2 0-7.8-2.9-9.1-6.7h-5.4v4.1C20.2 44.5 25.7 48 32 48z" fill="#34A853"/><path d="M22.9 35c-.3-1-.5-2-.5-3s.2-2 .5-3v-4.1h-5.4C16.5 27 16 29.4 16 32s.5 5 1.5 7.1l5.4-4.1z" fill="#FBBC05"/><path d="M32 22.3c2.4 0 4.5.8 6.2 2.4l4.6-4.6C40 17.5 36.3 16 32 16c-6.3 0-11.8 3.5-14.5 8.9l5.4 4.1c1.3-3.8 4.9-6.7 9.1-6.7z" fill="#EA4335"/></svg>`
+    };
+    return map[name] || `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#1e293b"/><text x="32" y="39" text-anchor="middle" fill="#38bdf8" font-size="24" font-weight="800" font-family="sans-serif">${(name[0] || "A").toUpperCase()}</text></svg>`;
+  }
+
+  function loadApps() {
+    const grid = document.getElementById("apps-grid");
+    grid.innerHTML = "";
+    let apps = [];
+    if (window.AtlasTV && AtlasTV.getInstalledApps) {
+      try { apps = JSON.parse(AtlasTV.getInstalledApps()); } catch (e) {}
+    } else {
+      apps = [
+        { name: "YouTube", pkg: "yt", url: "https://www.youtube.com/tv", icon: "" },
+        { name: "Netflix", pkg: "nf", url: "https://www.netflix.com", icon: "" },
+        { name: "Prime Video", pkg: "pv", url: "https://www.primevideo.com", icon: "" },
+        { name: "Disney+", pkg: "dp", url: "https://www.disneyplus.com", icon: "" },
+        { name: "Spotify", pkg: "sp", url: "https://open.spotify.com", icon: "" },
+        { name: "TikTok", pkg: "tt", url: "https://www.tiktok.com", icon: "" },
+        { name: "Super TV", pkg: "stv", url: "https://www.google.com/search?q=Super+TV", icon: "" },
+        { name: "Navegador", pkg: "br", url: "https://www.google.com", icon: "" }
+      ];
+    }
+    apps.forEach((app, i) => {
+      const btn = document.createElement("button");
+      btn.className = "app-card nav-item";
+      btn.onclick = () => {
+        if (window.AtlasTV && AtlasTV.launchApp) {
+          AtlasTV.launchApp(app.pkg);
+        } else if (app.url) {
+          window.location.href = app.url;
+        }
+      };
+
+      const wrap = document.createElement("div");
+      wrap.className = "app-icon-wrap";
+      if (app.icon) {
+        const img = document.createElement("img");
+        img.src = app.icon;
+        wrap.appendChild(img);
+      } else {
+        wrap.innerHTML = demoSvg(app.name);
+      }
+
+      const sp = document.createElement("span");
+      sp.className = "app-name";
+      sp.textContent = app.name;
+
+      btn.appendChild(wrap);
+      btn.appendChild(sp);
+      grid.appendChild(btn);
+      if (i === 0) btn.focus();
+    });
+  }
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") {
+      if (document.getElementById("settings-drawer").classList.contains("open") ||
+          document.querySelector(".modal-overlay.open")) {
+        closeModals();
+        e.preventDefault();
+        return;
+      }
+    }
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+
+    const drawerOpen = document.getElementById("settings-drawer").classList.contains("open");
+    const activeModal = document.querySelector(".modal-overlay.open");
+    const selector = activeModal ? ".modal-item" : (drawerOpen ? ".drawer-item" : ".nav-item");
+    const scope = activeModal || (drawerOpen ? document.getElementById("settings-drawer") : document);
+    const items = Array.from(scope.querySelectorAll(selector)).filter(el => el.offsetParent !== null);
+    const cur = document.activeElement;
+    if (!items.includes(cur)) {
+      if (items[0]) items[0].focus();
+      e.preventDefault();
+      return;
+    }
+
+    const r = cur.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bestScore = Infinity;
+
+    for (const el of items) {
+      if (el === cur) continue;
+      const er = el.getBoundingClientRect();
+      const dx = (er.left + er.width / 2) - cx;
+      const dy = (er.top + er.height / 2) - cy;
+
+      if (e.key === "ArrowRight" && dx <= 8) continue;
+      if (e.key === "ArrowLeft"  && dx >= -8) continue;
+      if (e.key === "ArrowDown"  && dy <= 8) continue;
+      if (e.key === "ArrowUp"    && dy >= -8) continue;
+
+      const primary = (e.key === "ArrowLeft" || e.key === "ArrowRight") ? Math.abs(dx) : Math.abs(dy);
+      const secondary = (e.key === "ArrowLeft" || e.key === "ArrowRight") ? Math.abs(dy) : Math.abs(dx);
+      const score = primary + secondary * 2.4;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) {
+      best.focus();
+      best.scrollIntoView({ block: "nearest", inline: "nearest" });
+      e.preventDefault();
+    }
+  });
+
+  window.applySavedBg();
+  loadApps();
+</script>
+</body>
+</html>

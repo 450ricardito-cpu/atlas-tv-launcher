@@ -1,14 +1,19 @@
 package com.rojas.atlastv
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -31,6 +36,8 @@ import kotlin.math.max
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private var mediaPlayer: MediaPlayer? = null
+    private var screenReceiver: BroadcastReceiver? = null
 
     private val pickBgLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -38,7 +45,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     contentResolver.openInputStream(uri)?.use { stream ->
                         val raw = BitmapFactory.decodeStream(stream) ?: return@use
-                        val maxDim = 1920f
+                        val maxDim = 1280f
                         val scale = max(raw.width / maxDim, raw.height / maxDim)
                         val scaled = if (scale > 1f) {
                             Bitmap.createScaledBitmap(
@@ -51,7 +58,7 @@ class MainActivity : AppCompatActivity() {
                             raw
                         }
                         val out = ByteArrayOutputStream()
-                        scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                        scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
                         if (scaled !== raw) scaled.recycle()
                         raw.recycle()
 
@@ -91,11 +98,85 @@ class MainActivity : AppCompatActivity() {
         ws.useWideViewPort = true
         ws.loadWithOverviewMode = true
 
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                // Habla en automático apenas carga el launcher al encender la TV
+                playNativeVoice("atlas_hola.mp3", "Hola, bienvenido")
+            }
+        }
         webView.webChromeClient = WebChromeClient()
         webView.addJavascriptInterface(AtlasBridge(), "AtlasTV")
         webView.loadUrl("file:///android_asset/launcher.html")
         webView.requestFocus()
+
+        // Si la TV Box se despierta de reposo (Screen ON), vuelve a saludar en automático
+        screenReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == Intent.ACTION_SCREEN_ON) {
+                    playNativeVoice("atlas_hola.mp3", "Hola, bienvenido")
+                }
+            }
+        }
+        try {
+            registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            screenReceiver?.let { unregisterReceiver(it) }
+        } catch (_: Exception) {
+        }
+        releasePlayer()
+    }
+
+    private fun releasePlayer() {
+        try {
+            mediaPlayer?.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            mediaPlayer?.release()
+        } catch (_: Exception) {
+        }
+        mediaPlayer = null
+    }
+
+    private fun playNativeVoice(assetName: String, visualText: String) {
+        runOnUiThread {
+            try {
+                releasePlayer()
+                val afd = assets.openFd(assetName)
+                val mp = MediaPlayer()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    mp.setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                }
+                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                mp.setOnPreparedListener { player ->
+                    player.start()
+                    val safeText = visualText.replace("'", "\\'")
+                    webView.evaluateJavascript(
+                        "window.showAtlasSpeech && window.showAtlasSpeech('$safeText')",
+                        null
+                    )
+                }
+                mp.setOnCompletionListener {
+                    releasePlayer()
+                }
+                mp.prepareAsync()
+                mediaPlayer = mp
+            } catch (_: Exception) {
+            }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -131,8 +212,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun drawableToBase64(drawable: Drawable): String {
-        val w = 96
-        val h = 96
+        val w = 72
+        val h = 72
         val bmp = if (drawable is BitmapDrawable && drawable.bitmap != null) {
             Bitmap.createScaledBitmap(drawable.bitmap, w, h, true)
         } else {
@@ -143,7 +224,7 @@ class MainActivity : AppCompatActivity() {
             b
         }
         val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.PNG, 90, out)
+        bmp.compress(Bitmap.CompressFormat.PNG, 85, out)
         return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
@@ -164,6 +245,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class AtlasBridge {
+        @JavascriptInterface
+        fun playVoice(kind: String) {
+            if (kind == "inactivo") {
+                playNativeVoice("atlas_inactivo.mp3", "¿Vas a seguir viendo la tele?")
+            } else {
+                playNativeVoice("atlas_hola.mp3", "Hola, bienvenido")
+            }
+        }
+
         @JavascriptInterface
         fun getInstalledApps(): String {
             val pm = packageManager

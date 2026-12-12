@@ -107,19 +107,7 @@
     will-change: transform;
   }
 
-  .clock-widget::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
-    transform: translateX(-120%);
-    transition: transform 0.55s ease;
-  }
 
-  .clock-widget:focus::after,
-  .clock-widget:hover::after {
-    transform: translateX(120%);
-  }
 
   .clock-widget:focus,
   .clock-widget:hover {
@@ -222,29 +210,10 @@
     outline: none;
     will-change: transform;
     transform: translateZ(0);
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 0.2s ease,
-                background 0.2s ease,
-                box-shadow 0.2s ease,
-                border-radius 0.22s ease,
-                width 0.22s ease,
-                height 0.22s ease;
+    transition: transform 0.12s ease-out, border-color 0.12s ease-out, background 0.12s ease-out;
   }
 
-  .app-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(120deg, transparent 20%, rgba(56, 189, 248, 0.22) 50%, transparent 80%);
-    transform: translateX(-130%);
-    transition: transform 0.55s ease;
-    pointer-events: none;
-  }
 
-  .app-card:focus::before,
-  .app-card:hover::before {
-    transform: translateX(130%);
-  }
 
   .app-icon-wrap {
     width: var(--icon-size);
@@ -283,10 +252,10 @@
 
   .app-card:focus,
   .app-card:hover {
-    transform: translateY(-6px) scale(1.08) translateZ(0);
+    transform: scale3d(1.06, 1.06, 1);
     border-color: var(--accent);
-    background: linear-gradient(155deg, rgba(30, 48, 82, 0.96), rgba(14, 22, 42, 0.96));
-    box-shadow: 0 0 26px rgba(56, 189, 248, 0.38), 0 16px 34px rgba(0, 0, 0, 0.55);
+    background: rgba(26, 42, 74, 0.95);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.32);
   }
 
   .app-card:focus .app-icon-wrap,
@@ -710,7 +679,7 @@
   <div id="atlas-orb-wrap">
     <div id="atlas-speech">Hola, bienvenido</div>
     <button id="atlas-orb" class="nav-item" title="ATLAS" onclick="greetAtlas()">
-      <canvas id="atlas-orb-canvas" width="224" height="224"></canvas>
+      <canvas id="atlas-orb-canvas" width="160" height="160"></canvas>
     </button>
   </div>
 
@@ -984,18 +953,22 @@
   audioInactivo.preload = "auto";
   audioInactivo.load();
 
-  function playAtlasPhrase(audioObj, text) {
+  window.showAtlasSpeech = function(text) {
     const speech = document.getElementById("atlas-speech");
-    const showVisual = () => {
-      speech.textContent = text;
-      speech.classList.add("visible");
-      orbBoost = 1.0;
-      if (speechTimer) clearTimeout(speechTimer);
-      speechTimer = setTimeout(() => {
-        speech.classList.remove("visible");
-      }, 3200);
-    };
+    speech.textContent = text;
+    speech.classList.add("visible");
+    orbBoost = 1.0;
+    if (speechTimer) clearTimeout(speechTimer);
+    speechTimer = setTimeout(() => {
+      speech.classList.remove("visible");
+    }, 3200);
+  };
 
+  function playAtlasPhrase(kind, audioObj, text) {
+    if (window.AtlasTV && AtlasTV.playVoice) {
+      AtlasTV.playVoice(kind);
+      return;
+    }
     try {
       if (currentAudio) {
         currentAudio.pause();
@@ -1003,30 +976,30 @@
       }
       currentAudio = audioObj;
       audioObj.currentTime = 0;
-      audioObj.onplaying = showVisual;
+      audioObj.onplaying = () => window.showAtlasSpeech(text);
       audioObj.onended = () => {
         if (speechTimer) clearTimeout(speechTimer);
-        speechTimer = setTimeout(() => speech.classList.remove("visible"), 700);
+        speechTimer = setTimeout(() => document.getElementById("atlas-speech").classList.remove("visible"), 700);
       };
       const p = audioObj.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => {
           pendingBootGreeting = true;
-          speech.classList.remove("visible");
+          document.getElementById("atlas-speech").classList.remove("visible");
         });
       }
     } catch (_) {
-      showVisual();
+      window.showAtlasSpeech(text);
     }
   }
 
   function greetAtlas() {
     pendingBootGreeting = false;
-    playAtlasPhrase(audioHola, "Hola, bienvenido");
+    playAtlasPhrase("hola", audioHola, "Hola, bienvenido");
   }
 
   function askIdleAtlas() {
-    playAtlasPhrase(audioInactivo, "¿Vas a seguir viendo la tele?");
+    playAtlasPhrase("inactivo", audioInactivo, "¿Vas a seguir viendo la tele?");
   }
 
   let idleTimer = null;
@@ -1063,7 +1036,25 @@
     const ctx = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height, CX = W / 2, CY = H / 2;
 
-    const NUM_DOTS = 90;
+    const bgCache = document.createElement("canvas");
+    bgCache.width = W;
+    bgCache.height = H;
+    const bctx = bgCache.getContext("2d");
+    const bgGrad = bctx.createRadialGradient(CX, CY, 8, CX, CY, 40);
+    bgGrad.addColorStop(0, "rgba(255, 255, 255, 0.09)");
+    bgGrad.addColorStop(0.65, "rgba(15, 23, 42, 0.45)");
+    bgGrad.addColorStop(1, "rgba(6, 9, 17, 0)");
+    bctx.fillStyle = bgGrad;
+    bctx.beginPath();
+    bctx.arc(CX, CY, 40, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    bctx.lineWidth = 1;
+    bctx.beginPath();
+    bctx.arc(CX, CY, 68, 0, Math.PI * 2);
+    bctx.stroke();
+
+    const NUM_DOTS = 48;
     const dots = [];
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < NUM_DOTS; i++) {
@@ -1073,81 +1064,57 @@
       dots.push({ x: Math.cos(theta) * r, y: y, z: Math.sin(theta) * r });
     }
 
-    const NUM_BARS = 64;
+    const NUM_BARS = 38;
     let t = 0;
+    let lastTs = 0;
 
-    function frame() {
-      t += 0.025;
-      orbBoost *= 0.94;
+    function frame(ts) {
+      requestAnimationFrame(frame);
+      if (ts - lastTs < 33) return;
+      lastTs = ts;
+
+      t += 0.045;
+      orbBoost *= 0.90;
       ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(bgCache, 0, 0);
 
-      const bgGrad = ctx.createRadialGradient(CX, CY, 10, CX, CY, 54);
-      bgGrad.addColorStop(0, "rgba(255, 255, 255, 0.08)");
-      bgGrad.addColorStop(0.65, "rgba(15, 23, 42, 0.45)");
-      bgGrad.addColorStop(1, "rgba(6, 9, 17, 0)");
-      ctx.fillStyle = bgGrad;
-      ctx.beginPath();
-      ctx.arc(CX, CY, 54, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(CX, CY, 96, 0, Math.PI * 2);
+      ctx.arc(CX, CY, 58, 0, Math.PI * 2);
       ctx.stroke();
-
-      ctx.save();
-      ctx.translate(CX, CY);
-      ctx.rotate(t * 0.25);
-      ctx.setLineDash([2, 6]);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-      ctx.beginPath();
-      ctx.arc(0, 0, 82, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
 
       for (let n = 0; n < 2; n++) {
         const ang = t * 0.55 + n * Math.PI + 0.6;
-        const rOrb = n === 0 ? 82 : 96;
+        const rOrb = n === 0 ? 58 : 68;
         const nx = CX + Math.cos(ang) * rOrb;
         const ny = CY + Math.sin(ang) * rOrb;
-        const g = ctx.createRadialGradient(nx, ny, 0.5, nx, ny, 9);
-        g.addColorStop(0, "rgba(255, 255, 255, 1)");
-        g.addColorStop(0.35, "rgba(226, 232, 240, 0.7)");
-        g.addColorStop(1, "rgba(255, 255, 255, 0)");
-        ctx.fillStyle = g;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
         ctx.beginPath();
-        ctx.arc(nx, ny, 9, 0, Math.PI * 2);
+        ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      const innerR = 44;
+      const innerR = 31;
       for (let i = 0; i < NUM_BARS; i++) {
         const a = (i / NUM_BARS) * Math.PI * 2;
         const sideWave = Math.pow(Math.abs(Math.cos(a)), 1.6);
-        const anim = 0.5 + 0.5 * Math.sin(t * 2.4 + i * 0.45);
-        const len = 5 + sideWave * (10 + 10 * anim) + orbBoost * (8 + 8 * anim);
+        const anim = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 0.55);
+        const len = 4 + sideWave * (7 + 7 * anim) + orbBoost * (6 + 6 * anim);
         const x1 = CX + Math.cos(a) * innerR;
         const y1 = CY + Math.sin(a) * innerR;
         const x2 = CX + Math.cos(a) * (innerR + len);
         const y2 = CY + Math.sin(a) * (innerR + len);
 
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.32 + sideWave * 0.45 + orbBoost * 0.2})`;
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.34 + sideWave * 0.45 + orbBoost * 0.2})`;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.stroke();
-
-        if (len > 14) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-          ctx.beginPath();
-          ctx.arc(x2, y2, 1.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
       }
 
-      const rotY = t * 0.48, cosY = Math.cos(rotY), sinY = Math.sin(rotY), sphereR = 32;
+      const rotY = t * 0.45, cosY = Math.cos(rotY), sinY = Math.sin(rotY), sphereR = 23;
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
         const rx = d.x * cosY - d.z * sinY;
@@ -1155,19 +1122,17 @@
         const scale = (rz + 1.6) / 2.6;
         const px = CX + rx * sphereR;
         const py = CY + d.y * sphereR;
-        const alpha = Math.max(0.14, Math.min(0.95, 0.25 + rz * 0.65));
-        const size = 1.1 + scale * 1.6;
+        const alpha = Math.max(0.16, Math.min(0.95, 0.28 + rz * 0.65));
+        const size = 1.0 + scale * 1.25;
         ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
         ctx.beginPath();
         ctx.arc(px, py, size, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      requestAnimationFrame(frame);
     }
 
-    frame();
-    greetAtlas();
+    requestAnimationFrame(frame);
+    if (!window.AtlasTV) greetAtlas();
   })();
 
   function demoSvg(name) {
@@ -1192,20 +1157,26 @@
       try { apps = JSON.parse(AtlasTV.getInstalledApps()); } catch (e) {}
     } else {
       apps = [
-        { name: "YouTube", pkg: "yt", icon: "" },
-        { name: "Netflix", pkg: "nf", icon: "" },
-        { name: "Prime Video", pkg: "pv", icon: "" },
-        { name: "Disney+", pkg: "dp", icon: "" },
-        { name: "Spotify", pkg: "sp", icon: "" },
-        { name: "TikTok", pkg: "tt", icon: "" },
-        { name: "Super TV", pkg: "stv", icon: "" },
-        { name: "Navegador", pkg: "br", icon: "" }
+        { name: "YouTube", pkg: "yt", url: "https://www.youtube.com/tv", icon: "" },
+        { name: "Netflix", pkg: "nf", url: "https://www.netflix.com", icon: "" },
+        { name: "Prime Video", pkg: "pv", url: "https://www.primevideo.com", icon: "" },
+        { name: "Disney+", pkg: "dp", url: "https://www.disneyplus.com", icon: "" },
+        { name: "Spotify", pkg: "sp", url: "https://open.spotify.com", icon: "" },
+        { name: "TikTok", pkg: "tt", url: "https://www.tiktok.com", icon: "" },
+        { name: "Super TV", pkg: "stv", url: "https://www.google.com/search?q=Super+TV", icon: "" },
+        { name: "Navegador", pkg: "br", url: "https://www.google.com", icon: "" }
       ];
     }
     apps.forEach((app, i) => {
       const btn = document.createElement("button");
       btn.className = "app-card nav-item";
-      btn.onclick = () => window.AtlasTV && AtlasTV.launchApp(app.pkg);
+      btn.onclick = () => {
+        if (window.AtlasTV && AtlasTV.launchApp) {
+          AtlasTV.launchApp(app.pkg);
+        } else if (app.url) {
+          window.location.href = app.url;
+        }
+      };
 
       const wrap = document.createElement("div");
       wrap.className = "app-icon-wrap";
@@ -1273,7 +1244,7 @@
     }
     if (best) {
       best.focus();
-      best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+      best.scrollIntoView({ block: "nearest", inline: "nearest" });
       e.preventDefault();
     }
   });
