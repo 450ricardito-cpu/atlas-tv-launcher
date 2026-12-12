@@ -101,8 +101,7 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                // Habla en automático apenas carga el launcher al encender la TV
-                playNativeVoice("atlas_hola.mp3", "Hola, bienvenido")
+                startBootAudioSequence()
             }
         }
         webView.webChromeClient = WebChromeClient()
@@ -110,16 +109,23 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl("file:///android_asset/launcher.html")
         webView.requestFocus()
 
-        // Si la TV Box se despierta de reposo (Screen ON), vuelve a saludar en automático
         screenReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == Intent.ACTION_SCREEN_ON) {
-                    playNativeVoice("atlas_hola.mp3", "Hola, bienvenido")
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.replayBootIntro && window.replayBootIntro()", null)
+                    }
+                    startBootAudioSequence()
                 }
             }
         }
         try {
-            registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+            val filter = IntentFilter(Intent.ACTION_SCREEN_ON)
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(screenReceiver, filter)
+            }
         } catch (_: Exception) {
         }
     }
@@ -145,7 +151,17 @@ class MainActivity : AppCompatActivity() {
         mediaPlayer = null
     }
 
-    private fun playNativeVoice(assetName: String, visualText: String) {
+    private fun startBootAudioSequence() {
+        playNativeAudio("boot_chime.mp3", null) {
+            runOnUiThread {
+                webView.evaluateJavascript("window.finishBootIntro && window.finishBootIntro()", null)
+            }
+            playNativeAudio("atlas_contigo.mp3", "ATLAS contigo")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun playNativeAudio(assetName: String, visualText: String?, onDone: (() -> Unit)? = null) {
         runOnUiThread {
             try {
                 releasePlayer()
@@ -154,27 +170,39 @@ class MainActivity : AppCompatActivity() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     mp.setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                             .build()
                     )
+                } else {
+                    mp.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC)
                 }
+                mp.setVolume(1.0f, 1.0f)
                 mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                 afd.close()
                 mp.setOnPreparedListener { player ->
                     player.start()
-                    val safeText = visualText.replace("'", "\\'")
-                    webView.evaluateJavascript(
-                        "window.showAtlasSpeech && window.showAtlasSpeech('$safeText')",
-                        null
-                    )
+                    if (visualText != null) {
+                        val safeText = visualText.replace("'", "\\'")
+                        webView.evaluateJavascript(
+                            "window.showAtlasSpeech && window.showAtlasSpeech('$safeText')",
+                            null
+                        )
+                    }
                 }
                 mp.setOnCompletionListener {
                     releasePlayer()
+                    onDone?.invoke()
+                }
+                mp.setOnErrorListener { _, _, _ ->
+                    releasePlayer()
+                    onDone?.invoke()
+                    true
                 }
                 mp.prepareAsync()
                 mediaPlayer = mp
             } catch (_: Exception) {
+                onDone?.invoke()
             }
         }
     }
@@ -247,10 +275,10 @@ class MainActivity : AppCompatActivity() {
     inner class AtlasBridge {
         @JavascriptInterface
         fun playVoice(kind: String) {
-            if (kind == "inactivo") {
-                playNativeVoice("atlas_inactivo.mp3", "¿Vas a seguir viendo la tele?")
-            } else {
-                playNativeVoice("atlas_hola.mp3", "Hola, bienvenido")
+            when (kind) {
+                "inactivo" -> playNativeAudio("atlas_inactivo.mp3", "¿Vas a seguir viendo la tele?")
+                "contigo"  -> playNativeAudio("atlas_contigo.mp3", "ATLAS contigo")
+                else       -> playNativeAudio("atlas_hola.mp3", "Hola, bienvenido")
             }
         }
 
