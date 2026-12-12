@@ -22,6 +22,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
@@ -35,6 +36,7 @@ import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 import kotlin.math.max
 
 class MainActivity : AppCompatActivity() {
@@ -43,6 +45,8 @@ class MainActivity : AppCompatActivity() {
     private var mediaPlayer: MediaPlayer? = null
     private var screenReceiver: BroadcastReceiver? = null
     private var hasGreetedOnBoot = false
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
 
     private val pickBgLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -93,6 +97,16 @@ class MainActivity : AppCompatActivity() {
         webView.isFocusableInTouchMode = true
         setContentView(webView)
         enableImmersiveMode()
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale("es", "419"))
+                ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+                if (!ttsReady) {
+                    tts?.setLanguage(Locale("es", "ES"))
+                    ttsReady = true
+                }
+            }
+        }
 
         val ws: WebSettings = webView.settings
         ws.javaScriptEnabled = true
@@ -110,7 +124,7 @@ class MainActivity : AppCompatActivity() {
                     hasGreetedOnBoot = true
                     Handler(Looper.getMainLooper()).postDelayed({
                         playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
-                    }, 500)
+                    }, 110)
                 }
             }
         }
@@ -144,9 +158,11 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
         }
         releasePlayer()
+        try { tts?.stop(); tts?.shutdown() } catch (_: Exception) {}
     }
 
-    private fun releasePlayer() {
+    private fun releasePlayer()
+        try { tts?.stop(); tts?.shutdown() } catch (_: Exception) {} {
         try { mediaPlayer?.stop() } catch (_: Exception) {}
         try { mediaPlayer?.release() } catch (_: Exception) {}
         mediaPlayer = null
@@ -174,6 +190,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Suppress("DEPRECATION")
+    private fun speakFallback(text: String?) {
+        if (text != null && ttsReady) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "atlas_tts")
+                } else {
+                    tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null)
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
     private fun playRawAudio(resId: Int, visualText: String?) {
         runOnUiThread {
             try {
@@ -194,22 +224,30 @@ class MainActivity : AppCompatActivity() {
                 mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                 afd.close()
                 mp.setVolume(1.0f, 1.0f)
+                mp.setOnPreparedListener { player ->
+                    try {
+                        player.start()
+                        if (visualText != null) {
+                            val safeText = visualText.replace("'", "\\'")
+                            webView.evaluateJavascript(
+                                "window.showAtlasSpeech && window.showAtlasSpeech('$safeText')",
+                                null
+                            )
+                        }
+                    } catch (_: Exception) {
+                        speakFallback(visualText)
+                    }
+                }
                 mp.setOnCompletionListener { releasePlayer() }
                 mp.setOnErrorListener { _, _, _ ->
                     releasePlayer()
+                    speakFallback(visualText)
                     true
                 }
-                mp.prepare()
                 mediaPlayer = mp
-                mp.start()
-                if (visualText != null) {
-                    val safeText = visualText.replace("'", "\\'")
-                    webView.evaluateJavascript(
-                        "window.showAtlasSpeech && window.showAtlasSpeech('$safeText')",
-                        null
-                    )
-                }
+                mp.prepareAsync()
             } catch (_: Exception) {
+                speakFallback(visualText)
             }
         }
     }
@@ -217,10 +255,30 @@ class MainActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) enableImmersiveMode()
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale("es", "419"))
+                ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+                if (!ttsReady) {
+                    tts?.setLanguage(Locale("es", "ES"))
+                    ttsReady = true
+                }
+            }
+        }
     }
 
     @Suppress("DEPRECATION")
-    private fun enableImmersiveMode() {
+    private fun enableImmersiveMode()
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale("es", "419"))
+                ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+                if (!ttsReady) {
+                    tts?.setLanguage(Locale("es", "ES"))
+                    ttsReady = true
+                }
+            }
+        } {
         try {
             window.decorView.systemUiVisibility = (
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
