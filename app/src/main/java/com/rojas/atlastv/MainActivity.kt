@@ -195,11 +195,8 @@ class MainActivity : AppCompatActivity() {
             try {
                 releasePlayer()
                 requestTvAudioFocus()
-                val mp = MediaPlayer.create(this, resId)
-                if (mp == null) {
-                    onDone?.invoke()
-                    return@runOnUiThread
-                }
+                val afd = resources.openRawResourceFd(resId)
+                val mp = MediaPlayer()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     mp.setAudioAttributes(
                         AudioAttributes.Builder()
@@ -210,6 +207,8 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     mp.setAudioStreamType(AudioManager.STREAM_MUSIC)
                 }
+                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
                 mp.setVolume(1.0f, 1.0f)
                 mp.setOnCompletionListener {
                     releasePlayer()
@@ -220,6 +219,7 @@ class MainActivity : AppCompatActivity() {
                     onDone?.invoke()
                     true
                 }
+                mp.prepare()
                 mediaPlayer = mp
                 mp.start()
                 if (visualText != null) {
@@ -229,7 +229,10 @@ class MainActivity : AppCompatActivity() {
                         null
                     )
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                try {
+                    android.widget.Toast.makeText(this, "Audio err: " + e.message, android.widget.Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {}
                 onDone?.invoke()
             }
         }
