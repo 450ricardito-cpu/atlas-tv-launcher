@@ -21,7 +21,6 @@
     --icon-size: 68px;
   }
 
-  /* Formas seleccionables */
   body[data-shape="squircle"] { --icon-radius: 22px; --tile-w: 138px; --tile-h: 138px; --icon-size: 68px; }
   body[data-shape="circle"]   { --icon-radius: 50%;  --tile-w: 136px; --tile-h: 136px; --icon-size: 72px; }
   body[data-shape="banner"]   { --icon-radius: 18px; --tile-w: 196px; --tile-h: 118px; --icon-size: 58px; }
@@ -67,7 +66,6 @@
     justify-content: space-between;
   }
 
-  /* Barra superior limpia estilo Google TV */
   header {
     display: flex;
     align-items: center;
@@ -144,7 +142,6 @@
   #clock-time { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
   #clock-date { font-size: 12px; color: var(--muted); text-transform: capitalize; margin-top: 2px; }
 
-  /* Zona central-superior: Aplicaciones sin anuncios */
   main {
     flex: 1;
     display: flex;
@@ -252,12 +249,11 @@
     box-shadow: 0 16px 36px rgba(56, 189, 248, 0.24), 0 0 0 1px rgba(56, 189, 248, 0.35);
   }
 
-  /* Barra inferior limpia: Entradas HDMI / USB / AV / Ajustes */
   footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-right: 112px;
+    padding-right: 140px;
   }
 
   .inputs-dock {
@@ -301,44 +297,44 @@
     background: rgba(255, 255, 255, 0.12);
   }
 
-  /* Burbuja animada de ATLAS en la esquina inferior derecha */
+  /* Burbuja exacta de ATLAS (esfera de puntos + ecualizador radial + nodos orbitales) */
   #atlas-orb-wrap {
     position: fixed;
-    right: 34px;
-    bottom: 26px;
+    right: 26px;
+    bottom: 18px;
     z-index: 20;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
-  #atlas-orb-label {
-    padding: 8px 14px;
+  #atlas-speech {
+    padding: 10px 18px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.88);
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    color: #f8fafc;
-    font-size: 13px;
-    font-weight: 700;
+    background: rgba(10, 14, 24, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
     letter-spacing: 0.2px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(14px);
     opacity: 0;
-    transform: translateX(8px);
+    transform: translateX(10px) scale(0.96);
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    backdrop-filter: blur(12px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
   }
 
-  #atlas-orb-wrap:hover #atlas-orb-label,
-  #atlas-orb:focus ~ #atlas-orb-label,
-  #atlas-orb-wrap:focus-within #atlas-orb-label {
+  #atlas-speech.visible {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateX(0) scale(1);
   }
 
   #atlas-orb {
     position: relative;
-    width: 72px;
-    height: 72px;
+    width: 112px;
+    height: 112px;
     border-radius: 50%;
     border: none;
     background: transparent;
@@ -347,96 +343,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    animation: orbFloat 3.4s ease-in-out infinite;
-    transition: transform 0.22s ease;
-    order: 2;
-  }
-
-  #atlas-orb-label { order: 1; }
-
-  .orb-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(from 0deg, #00e5ff, #6366f1, #10e88a, #38bdf8, #00e5ff);
-    animation: orbSpin 4.5s linear infinite;
-    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.55));
-  }
-
-  .orb-core {
-    position: relative;
-    width: 62px;
-    height: 62px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #1e293b, #090d1a 78%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.35);
-  }
-
-  .orb-core svg {
-    width: 28px;
-    height: 28px;
+    transition: transform 0.22s ease, filter 0.22s ease;
   }
 
   #atlas-orb:focus,
   #atlas-orb:hover {
-    transform: scale(1.12);
-  }
-  #atlas-orb:focus .orb-ring,
-  #atlas-orb:hover .orb-ring {
-    filter: drop-shadow(0 0 26px rgba(16, 232, 138, 0.85));
+    transform: scale(1.09);
+    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.28));
   }
 
-  @keyframes orbFloat {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-  }
-  @keyframes orbSpin {
-    to { transform: rotate(360deg); }
+  #atlas-orb-canvas {
+    width: 112px;
+    height: 112px;
+    display: block;
   }
 
-  /* Modal de ATLAS en vivo */
-  #atlas-modal {
-    position: fixed;
-    inset: 24px;
-    z-index: 30;
-    background: #070b14;
-    border: 1.5px solid rgba(56, 189, 248, 0.45);
-    border-radius: 22px;
-    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88);
-    display: none;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  #atlas-modal-bar {
-    height: 48px;
-    padding: 0 18px;
-    background: #0f172a;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-weight: 700;
-    font-size: 14px;
-  }
-
-  #atlas-close {
-    background: rgba(239, 68, 68, 0.9);
-    color: #fff;
-    border: none;
-    border-radius: 999px;
-    padding: 6px 14px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    outline: none;
-  }
-  #atlas-close:focus, #atlas-close:hover { background: #ef4444; transform: scale(1.04); }
-
-  #atlas-frame { flex: 1; width: 100%; border: none; background: #05070e; }
   #bg-file-input { display: none; }
 </style>
 </head>
@@ -514,30 +435,10 @@
   </div>
 
   <div id="atlas-orb-wrap">
-    <button id="atlas-orb" class="nav-item" title="Abrir ATLAS" onclick="openAtlas()">
-      <span class="orb-ring"></span>
-      <span class="orb-core">
-        <svg viewBox="0 0 64 64" fill="none">
-          <defs>
-            <linearGradient id="atlasGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#38bdf8"/>
-              <stop offset="50%" stop-color="#a5b4fc"/>
-              <stop offset="100%" stop-color="#10e88a"/>
-            </linearGradient>
-          </defs>
-          <path d="M32 10L14 52h8.5l4-10h11l4 10H50L32 10zm-2.8 25L32 27.2 34.8 35h-5.6z" fill="url(#atlasGrad)"/>
-        </svg>
-      </span>
+    <div id="atlas-speech">Hola, bienvenido</div>
+    <button id="atlas-orb" class="nav-item" title="ATLAS" onclick="greetAtlas()">
+      <canvas id="atlas-orb-canvas" width="224" height="224"></canvas>
     </button>
-    <span id="atlas-orb-label">ATLAS AI</span>
-  </div>
-
-  <div id="atlas-modal">
-    <div id="atlas-modal-bar">
-      <span>ATLAS AI en vivo — Pulsa Atrás para volver</span>
-      <button id="atlas-close" onclick="closeAtlas()">Cerrar</button>
-    </div>
-    <iframe id="atlas-frame" src="about:blank"></iframe>
   </div>
 
 <script>
@@ -609,29 +510,171 @@
   function openInputs() { if (window.AtlasTV) AtlasTV.openInputsOrDisplay(); }
   function openSettings() { if (window.AtlasTV) AtlasTV.openSettings(); }
 
-  function openAtlas() {
-    const m = document.getElementById("atlas-modal");
-    const fr = document.getElementById("atlas-frame");
-    if (fr.src === "about:blank") {
-      fr.src = "https://atlas-2-qfphrrr5pbib9uubspqfs5.streamlit.app/?embed=true";
-    }
-    m.style.display = "flex";
-    document.getElementById("atlas-close").focus();
-  }
+  /* Burbuja animada de ATLAS: solo dice "Hola, bienvenido" */
+  let orbBoost = 0;
+  let speechTimer = null;
 
-  function closeAtlas() {
-    document.getElementById("atlas-modal").style.display = "none";
-    document.getElementById("atlas-orb").focus();
+  function greetAtlas() {
+    const speech = document.getElementById("atlas-speech");
+    speech.textContent = "Hola, bienvenido";
+    speech.classList.add("visible");
+    orbBoost = 1.0;
+
+    if (speechTimer) clearTimeout(speechTimer);
+    speechTimer = setTimeout(() => {
+      speech.classList.remove("visible");
+    }, 3600);
+
+    try {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance("Hola, bienvenido");
+        u.lang = "es-ES";
+        u.rate = 0.96;
+        u.pitch = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const esVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("es"));
+        if (esVoice) u.voice = esVoice;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (_) {}
   }
 
   window.handleTvBack = function() {
-    const m = document.getElementById("atlas-modal");
-    if (m.style.display === "flex") {
-      closeAtlas();
+    const speech = document.getElementById("atlas-speech");
+    if (speech.classList.contains("visible")) {
+      speech.classList.remove("visible");
       return true;
     }
     return false;
   };
+
+  /* Renderizado de la esfera de puntos + ecualizador radial + nodos orbitales */
+  (function initAtlasOrb() {
+    const canvas = document.getElementById("atlas-orb-canvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    const CX = W / 2;
+    const CY = H / 2;
+
+    const NUM_DOTS = 95;
+    const dots = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < NUM_DOTS; i++) {
+      const y = 1 - (i / (NUM_DOTS - 1)) * 2;
+      const r = Math.sqrt(1 - y * y);
+      const theta = goldenAngle * i;
+      dots.push({ x: Math.cos(theta) * r, y: y, z: Math.sin(theta) * r });
+    }
+
+    const NUM_BARS = 68;
+    let t = 0;
+
+    function frame() {
+      t += 0.025;
+      orbBoost *= 0.94;
+      ctx.clearRect(0, 0, W, H);
+
+      // Halo oscuro suave detrás de la esfera
+      const bgGrad = ctx.createRadialGradient(CX, CY, 10, CX, CY, 54);
+      bgGrad.addColorStop(0, "rgba(255, 255, 255, 0.08)");
+      bgGrad.addColorStop(0.65, "rgba(15, 23, 42, 0.45)");
+      bgGrad.addColorStop(1, "rgba(6, 9, 17, 0)");
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      ctx.arc(CX, CY, 54, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Anillo exterior sutil y órbita punteada
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(CX, CY, 96, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(CX, CY);
+      ctx.rotate(t * 0.25);
+      ctx.setLineDash([2, 6]);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 82, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2 nodos brillantes orbitando
+      for (let n = 0; n < 2; n++) {
+        const ang = t * 0.55 + n * Math.PI + 0.6;
+        const rOrb = n === 0 ? 82 : 96;
+        const nx = CX + Math.cos(ang) * rOrb;
+        const ny = CY + Math.sin(ang) * rOrb;
+        const g = ctx.createRadialGradient(nx, ny, 0.5, nx, ny, 9);
+        g.addColorStop(0, "rgba(255, 255, 255, 1)");
+        g.addColorStop(0.35, "rgba(226, 232, 240, 0.7)");
+        g.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ecualizador radial
+      const innerR = 44;
+      for (let i = 0; i < NUM_BARS; i++) {
+        const a = (i / NUM_BARS) * Math.PI * 2;
+        const sideWave = Math.pow(Math.abs(Math.cos(a)), 1.6);
+        const anim = 0.5 + 0.5 * Math.sin(t * 2.4 + i * 0.45);
+        const len = 5 + sideWave * (10 + 10 * anim) + orbBoost * (8 + 8 * anim);
+        const x1 = CX + Math.cos(a) * innerR;
+        const y1 = CY + Math.sin(a) * innerR;
+        const x2 = CX + Math.cos(a) * (innerR + len);
+        const y2 = CY + Math.sin(a) * (innerR + len);
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.32 + sideWave * 0.45 + orbBoost * 0.2})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        if (len > 14) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+          ctx.beginPath();
+          ctx.arc(x2, y2, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Esfera 3D de puntos en el centro
+      const rotY = t * 0.48;
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const sphereR = 32;
+
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        const rx = d.x * cosY - d.z * sinY;
+        const rz = d.x * sinY + d.z * cosY;
+        const scale = (rz + 1.6) / 2.6;
+        const px = CX + rx * sphereR;
+        const py = CY + d.y * sphereR;
+        const alpha = Math.max(0.14, Math.min(0.95, 0.25 + rz * 0.65));
+        const size = 1.1 + scale * 1.6;
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    frame();
+    // Saludo inicial breve al abrir el launcher
+    setTimeout(greetAtlas, 700);
+  })();
 
   function demoSvg(name) {
     const map = {
@@ -687,9 +730,7 @@
     });
   }
 
-  // Navegación espacial fluida con flechas del control remoto (D-Pad)
   document.addEventListener("keydown", function(e) {
-    if (document.getElementById("atlas-modal").style.display === "flex") return;
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
     const items = Array.from(document.querySelectorAll(".nav-item")).filter(el => el.offsetParent !== null);
     const cur = document.activeElement;
