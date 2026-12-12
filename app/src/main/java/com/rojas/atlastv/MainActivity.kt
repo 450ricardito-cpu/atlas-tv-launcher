@@ -152,11 +152,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startBootAudioSequence() {
+        // 1) Suena el logo animado PHILCO TV
         playNativeAudio("boot_chime.mp3", null) {
-            runOnUiThread {
-                webView.evaluateJavascript("window.finishBootIntro && window.finishBootIntro()", null)
+            // 2) Todavía con el logo en pantalla dice "ATLAS contigo"
+            playNativeAudio("atlas_contigo.mp3", null) {
+                // 3) Al terminar, entra a las apps y ATLAS dice "Hola, bienvenido"
+                runOnUiThread {
+                    webView.evaluateJavascript("window.finishBootIntro && window.finishBootIntro()", null)
+                }
+                playNativeAudio("atlas_hola.mp3", "Hola, bienvenido")
             }
-            playNativeAudio("atlas_contigo.mp3", "ATLAS contigo")
         }
     }
 

@@ -1397,13 +1397,17 @@
 
     requestAnimationFrame(draw);
 
-    // En vista previa de navegador web (sin Android APK), termina en 4.0s y dice "ATLAS contigo"
+    // En vista previa web: chime -> "ATLAS contigo" durante el logo -> entra a apps y dice "Hola, bienvenido"
     if (!window.AtlasTV) {
       const chime = new Audio("boot_chime.mp3");
       chime.play().catch(() => {});
       setTimeout(() => {
-        window.finishBootIntro();
-        playAtlasPhrase("contigo", new Audio("atlas_contigo.mp3"), "ATLAS contigo");
+        const contigo = new Audio("atlas_contigo.mp3");
+        contigo.play().catch(() => {});
+        setTimeout(() => {
+          window.finishBootIntro();
+          greetAtlas();
+        }, 1600);
       }, 4000);
     }
   })();
