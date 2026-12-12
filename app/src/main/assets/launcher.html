@@ -66,7 +66,6 @@
     justify-content: space-between;
   }
 
-  /* Barra superior limpia: PHILCO TV en el centro, widget Wi-Fi + Reloj interactivo a la derecha */
   header {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -86,7 +85,6 @@
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
   }
 
-  /* Widget interactivo Wi-Fi + Reloj grande */
   .clock-widget {
     grid-column: 3;
     justify-self: end;
@@ -362,34 +360,70 @@
     display: block;
   }
 
-  /* Modales (Ajustes TV y Wi-Fi en navegador) */
+  /* Barra lateral derecha de Ajustes TV (estilo Google TV) */
+  #drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 38;
+    background: rgba(3, 6, 14, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  #drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #settings-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 42;
+    width: min(440px, 92vw);
+    background: rgba(10, 15, 28, 0.96);
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.75);
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    transform: translateX(105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  #settings-drawer.open {
+    transform: translateX(0);
+  }
+  #settings-drawer::-webkit-scrollbar { width: 5px; }
+  #settings-drawer::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+
   .modal-overlay {
     position: fixed;
     inset: 0;
-    z-index: 40;
+    z-index: 45;
     background: rgba(3, 6, 14, 0.78);
     display: none;
     align-items: center;
     justify-content: center;
     padding: 28px;
   }
-
-  .modal-overlay.open {
-    display: flex;
-  }
+  .modal-overlay.open { display: flex; }
 
   .modal-card {
-    width: min(680px, 94vw);
+    width: min(520px, 94vw);
     max-height: 86vh;
     overflow-y: auto;
     background: #0c1322;
     border: 1.5px solid rgba(56, 189, 248, 0.35);
     border-radius: 24px;
-    padding: 26px 28px;
+    padding: 24px 26px;
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
   }
 
   .modal-head {
@@ -399,7 +433,7 @@
   }
 
   .modal-head h2 {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
     color: #f8fafc;
   }
@@ -409,7 +443,7 @@
     border: 1.5px solid rgba(255, 255, 255, 0.16);
     color: #f8fafc;
     border-radius: 999px;
-    padding: 7px 16px;
+    padding: 7px 15px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -424,30 +458,30 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px 16px;
+    padding: 14px 15px;
     border-radius: 16px;
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.035);
     border: 1px solid rgba(255, 255, 255, 0.07);
   }
 
   .settings-label {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 1.1px;
     color: var(--muted);
   }
 
   .settings-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
 
   .opt-btn {
-    padding: 10px 16px;
-    border-radius: 12px;
-    background: rgba(15, 23, 42, 0.85);
+    padding: 9px 14px;
+    border-radius: 11px;
+    background: rgba(15, 23, 42, 0.88);
     border: 1.5px solid rgba(255, 255, 255, 0.12);
     color: #e2e8f0;
     font-size: 13px;
@@ -466,6 +500,29 @@
     border-color: var(--mint);
     background: rgba(16, 232, 138, 0.16);
     color: #ffffff;
+  }
+
+  .manual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .tv-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+    color-scheme: dark;
+  }
+  .tv-input:focus {
+    border-color: var(--accent);
   }
 
   .wifi-list {
@@ -550,7 +607,7 @@
           <span>USB</span>
         </button>
         <div class="dock-sep"></div>
-        <button class="dock-btn nav-item" onclick="openSettingsModal()">
+        <button class="dock-btn nav-item" onclick="openSettingsDrawer()">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Ajustes TV</span>
         </button>
@@ -565,51 +622,60 @@
     </button>
   </div>
 
-  <!-- Modal Ajustes TV -->
-  <div id="settings-modal" class="modal-overlay">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2>Ajustes de TV</h2>
-        <button id="settings-close" class="modal-close modal-item" onclick="closeModals()">Cerrar</button>
-      </div>
+  <!-- Barra lateral derecha de Ajustes TV -->
+  <div id="drawer-backdrop" onclick="closeModals()"></div>
+  <aside id="settings-drawer" aria-label="Ajustes de TV">
+    <div class="modal-head">
+      <h2>Ajustes de TV</h2>
+      <button id="settings-close" class="modal-close drawer-item" onclick="closeModals()">Cerrar</button>
+    </div>
 
-      <div class="settings-group">
-        <div class="settings-label">Fondo de pantalla</div>
-        <div class="settings-row">
-          <button class="opt-btn modal-item" onclick="pickBg()">Elegir imagen de fondo</button>
-          <button class="opt-btn modal-item" onclick="resetBg()">Restaurar fondo original</button>
-        </div>
-      </div>
-
-      <div class="settings-group">
-        <div class="settings-label">Forma de las aplicaciones</div>
-        <div class="settings-row">
-          <button class="opt-btn modal-item shape-opt" data-shape="squircle" onclick="setShape('squircle')">Squircle</button>
-          <button class="opt-btn modal-item shape-opt" data-shape="circle" onclick="setShape('circle')">Círculo</button>
-          <button class="opt-btn modal-item shape-opt" data-shape="banner" onclick="setShape('banner')">Banner TV</button>
-          <button class="opt-btn modal-item shape-opt" data-shape="square" onclick="setShape('square')">Cuadrado</button>
-        </div>
-      </div>
-
-      <div class="settings-group">
-        <div class="settings-label">Hora y fecha</div>
-        <div class="settings-row">
-          <button id="btn-hour-fmt" class="opt-btn modal-item" onclick="toggleHourFormat()">Formato: 24 horas</button>
-          <button id="btn-show-date" class="opt-btn modal-item" onclick="toggleShowDate()">Mostrar fecha: No</button>
-          <button class="opt-btn modal-item" onclick="openDateSystem()">Fecha y hora del sistema</button>
-        </div>
-      </div>
-
-      <div class="settings-group">
-        <div class="settings-label">Red y sistema</div>
-        <div class="settings-row">
-          <button class="opt-btn modal-item" onclick="openWifi()">Redes Wi-Fi disponibles</button>
-          <button class="opt-btn modal-item" onclick="loadApps(); closeModals();">Recargar aplicaciones</button>
-          <button class="opt-btn modal-item" onclick="openSystemSettings()">Ajustes avanzados Android</button>
-        </div>
+    <div class="settings-group">
+      <div class="settings-label">Fondo de pantalla</div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item" onclick="pickBg()">Elegir imagen</button>
+        <button class="opt-btn drawer-item" onclick="resetBg()">Restaurar original</button>
       </div>
     </div>
-  </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Forma de las aplicaciones</div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item shape-opt" data-shape="squircle" onclick="setShape('squircle')">Squircle</button>
+        <button class="opt-btn drawer-item shape-opt" data-shape="circle" onclick="setShape('circle')">Círculo</button>
+        <button class="opt-btn drawer-item shape-opt" data-shape="banner" onclick="setShape('banner')">Banner TV</button>
+        <button class="opt-btn drawer-item shape-opt" data-shape="square" onclick="setShape('square')">Cuadrado</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Hora y fecha</div>
+      <div class="settings-row">
+        <button id="btn-hour-fmt" class="opt-btn drawer-item" onclick="toggleHourFormat()">Formato: 24h</button>
+        <button id="btn-show-date" class="opt-btn drawer-item" onclick="toggleShowDate()">Fecha: No</button>
+      </div>
+      <div class="manual-grid">
+        <input id="manual-time" class="tv-input drawer-item" type="time" aria-label="Hora manual" />
+        <input id="manual-date" class="tv-input drawer-item" type="date" aria-label="Fecha manual" />
+      </div>
+      <div class="settings-row">
+        <button id="btn-apply-manual" class="opt-btn drawer-item" onclick="applyManualClock()">Aplicar manual</button>
+        <button id="btn-auto-clock" class="opt-btn drawer-item" onclick="resetAutoClock()">Automática</button>
+      </div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item" onclick="openDateSystem()">Ajustes del sistema</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Red y sistema</div>
+      <div class="settings-row">
+        <button class="opt-btn drawer-item" onclick="openWifi()">Redes Wi-Fi</button>
+        <button class="opt-btn drawer-item" onclick="loadApps(); closeModals();">Recargar apps</button>
+        <button class="opt-btn drawer-item" onclick="openSystemSettings()">Ajustes Android</button>
+      </div>
+    </div>
+  </aside>
 
   <!-- Modal Wi-Fi (para vista previa en PC o fallback) -->
   <div id="wifi-modal" class="modal-overlay">
@@ -649,6 +715,8 @@
   let currentShape = localStorage.getItem("atlas_tv_shape_key") || "squircle";
   let use24h = localStorage.getItem("atlas_tv_24h") !== "false";
   let showDate = localStorage.getItem("atlas_tv_show_date") === "true";
+  let manualOffsetMs = Number(localStorage.getItem("atlas_tv_offset_ms") || 0);
+  let isManualClock = localStorage.getItem("atlas_tv_manual_clock") === "true";
 
   function applyShape() {
     const found = SHAPES.find(s => s.key === currentShape) || SHAPES[0];
@@ -666,8 +734,18 @@
     applyShape();
   }
 
+  function getDisplayNow() {
+    return isManualClock ? new Date(Date.now() + manualOffsetMs) : new Date();
+  }
+
+  function syncManualInputs(d) {
+    const pad = n => String(n).padStart(2, "0");
+    document.getElementById("manual-time").value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    document.getElementById("manual-date").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
   function updateClock() {
-    const now = new Date();
+    const now = getDisplayNow();
     document.getElementById("clock-time").textContent =
       now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: !use24h });
     const dateEl = document.getElementById("clock-date");
@@ -677,11 +755,14 @@
     } else {
       dateEl.style.display = "none";
     }
-    document.getElementById("btn-hour-fmt").textContent = "Formato: " + (use24h ? "24 horas" : "12 horas");
-    document.getElementById("btn-show-date").textContent = "Mostrar fecha: " + (showDate ? "Sí" : "No");
+    document.getElementById("btn-hour-fmt").textContent = "Formato: " + (use24h ? "24h" : "12h");
+    document.getElementById("btn-show-date").textContent = "Fecha: " + (showDate ? "Sí" : "No");
+    document.getElementById("btn-apply-manual").classList.toggle("active", isManualClock);
+    document.getElementById("btn-auto-clock").classList.toggle("active", !isManualClock);
   }
   updateClock();
-  setInterval(updateClock, 10000);
+  syncManualInputs(getDisplayNow());
+  setInterval(updateClock, 5000);
 
   function toggleHourFormat() {
     use24h = !use24h;
@@ -693,6 +774,31 @@
     showDate = !showDate;
     localStorage.setItem("atlas_tv_show_date", String(showDate));
     updateClock();
+  }
+
+  function applyManualClock() {
+    const tVal = document.getElementById("manual-time").value;
+    const dVal = document.getElementById("manual-date").value;
+    const base = getDisplayNow();
+    const partsDate = dVal ? dVal.split("-").map(Number) : [base.getFullYear(), base.getMonth() + 1, base.getDate()];
+    const partsTime = tVal ? tVal.split(":").map(Number) : [base.getHours(), base.getMinutes()];
+    const target = new Date(partsDate[0], partsDate[1] - 1, partsDate[2], partsTime[0], partsTime[1], 0);
+    if (!isNaN(target.getTime())) {
+      manualOffsetMs = target.getTime() - Date.now();
+      isManualClock = true;
+      localStorage.setItem("atlas_tv_offset_ms", String(manualOffsetMs));
+      localStorage.setItem("atlas_tv_manual_clock", "true");
+      updateClock();
+    }
+  }
+
+  function resetAutoClock() {
+    isManualClock = false;
+    manualOffsetMs = 0;
+    localStorage.setItem("atlas_tv_manual_clock", "false");
+    localStorage.setItem("atlas_tv_offset_ms", "0");
+    updateClock();
+    syncManualInputs(getDisplayNow());
   }
 
   window.applySavedBg = function() {
@@ -715,9 +821,7 @@
 
   function resetBg() {
     localStorage.removeItem("atlas_tv_bg");
-    if (window.AtlasTV && AtlasTV.clearSavedBg) {
-      AtlasTV.clearSavedBg();
-    }
+    if (window.AtlasTV && AtlasTV.clearSavedBg) AtlasTV.clearSavedBg();
     document.getElementById("bg-layer").style.backgroundImage = "";
   }
 
@@ -735,16 +839,15 @@
   function openInputs() { if (window.AtlasTV) AtlasTV.openInputsOrDisplay(); }
   function openSystemSettings() { if (window.AtlasTV) AtlasTV.openSettings(); }
   function openDateSystem() {
-    if (window.AtlasTV && AtlasTV.openDateSettings) {
-      AtlasTV.openDateSettings();
-    } else {
-      openSystemSettings();
-    }
+    if (window.AtlasTV && AtlasTV.openDateSettings) AtlasTV.openDateSettings();
+    else openSystemSettings();
   }
 
-  function openSettingsModal() {
+  function openSettingsDrawer() {
     closeModals();
-    document.getElementById("settings-modal").classList.add("open");
+    syncManualInputs(getDisplayNow());
+    document.getElementById("drawer-backdrop").classList.add("open");
+    document.getElementById("settings-drawer").classList.add("open");
     document.getElementById("settings-close").focus();
   }
 
@@ -769,6 +872,8 @@
   }
 
   function closeModals() {
+    document.getElementById("drawer-backdrop").classList.remove("open");
+    document.getElementById("settings-drawer").classList.remove("open");
     document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open"));
     const first = document.querySelector("#apps-grid .app-card");
     if (first) first.focus();
@@ -832,8 +937,8 @@
   resetIdleTimer();
 
   window.handleTvBack = function() {
-    const openModal = document.querySelector(".modal-overlay.open");
-    if (openModal) {
+    if (document.getElementById("settings-drawer").classList.contains("open") ||
+        document.querySelector(".modal-overlay.open")) {
       closeModals();
       return true;
     }
@@ -1018,7 +1123,8 @@
 
   document.addEventListener("keydown", function(e) {
     if (e.key === "Escape") {
-      if (document.querySelector(".modal-overlay.open")) {
+      if (document.getElementById("settings-drawer").classList.contains("open") ||
+          document.querySelector(".modal-overlay.open")) {
         closeModals();
         e.preventDefault();
         return;
@@ -1026,9 +1132,10 @@
     }
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
 
+    const drawerOpen = document.getElementById("settings-drawer").classList.contains("open");
     const activeModal = document.querySelector(".modal-overlay.open");
-    const selector = activeModal ? ".modal-item" : ".nav-item";
-    const scope = activeModal || document;
+    const selector = activeModal ? ".modal-item" : (drawerOpen ? ".drawer-item" : ".nav-item");
+    const scope = activeModal || (drawerOpen ? document.getElementById("settings-drawer") : document);
     const items = Array.from(scope.querySelectorAll(selector)).filter(el => el.offsetParent !== null);
     const cur = document.activeElement;
     if (!items.includes(cur)) {
