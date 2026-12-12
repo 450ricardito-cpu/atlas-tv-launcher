@@ -13,6 +13,8 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
@@ -38,6 +40,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var mediaPlayer: MediaPlayer? = null
     private var screenReceiver: BroadcastReceiver? = null
+    private var bootSequenceStarted = false
 
     private val pickBgLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -101,7 +104,10 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                startBootAudioSequence()
+                if (!bootSequenceStarted) {
+                    bootSequenceStarted = true
+                    startBootAudioSequence()
+                }
             }
         }
         webView.webChromeClient = WebChromeClient()
@@ -151,27 +157,49 @@ class MainActivity : AppCompatActivity() {
         mediaPlayer = null
     }
 
+    @Suppress("DEPRECATION")
+    private fun requestTvAudioFocus() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    .build()
+                am.requestAudioFocus(req)
+            } else {
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     private fun startBootAudioSequence() {
-        // 1) Suena el logo animado PHILCO TV
-        playNativeAudio("boot_chime.mp3", null) {
-            // 2) Todavía con el logo en pantalla dice "ATLAS contigo"
-            playNativeAudio("atlas_contigo.mp3", null) {
-                // 3) Al terminar, entra a las apps y ATLAS dice "Hola, bienvenido"
+        playRawAudio(R.raw.boot_chime, null) {
+            playRawAudio(R.raw.atlas_contigo, null) {
                 runOnUiThread {
                     webView.evaluateJavascript("window.finishBootIntro && window.finishBootIntro()", null)
                 }
-                playNativeAudio("atlas_hola.mp3", "Hola, bienvenido")
+                playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
             }
         }
     }
 
     @Suppress("DEPRECATION")
-    private fun playNativeAudio(assetName: String, visualText: String?, onDone: (() -> Unit)? = null) {
+    private fun playRawAudio(resId: Int, visualText: String?, onDone: (() -> Unit)? = null) {
         runOnUiThread {
             try {
                 releasePlayer()
-                val afd = assets.openFd(assetName)
-                val mp = MediaPlayer()
+                requestTvAudioFocus()
+                val mp = MediaPlayer.create(this, resId)
+                if (mp == null) {
+                    onDone?.invoke()
+                    return@runOnUiThread
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     mp.setAudioAttributes(
                         AudioAttributes.Builder()
@@ -180,21 +208,9 @@ class MainActivity : AppCompatActivity() {
                             .build()
                     )
                 } else {
-                    mp.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC)
+                    mp.setAudioStreamType(AudioManager.STREAM_MUSIC)
                 }
                 mp.setVolume(1.0f, 1.0f)
-                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                afd.close()
-                mp.setOnPreparedListener { player ->
-                    player.start()
-                    if (visualText != null) {
-                        val safeText = visualText.replace("'", "\\'")
-                        webView.evaluateJavascript(
-                            "window.showAtlasSpeech && window.showAtlasSpeech('$safeText')",
-                            null
-                        )
-                    }
-                }
                 mp.setOnCompletionListener {
                     releasePlayer()
                     onDone?.invoke()
@@ -204,8 +220,15 @@ class MainActivity : AppCompatActivity() {
                     onDone?.invoke()
                     true
                 }
-                mp.prepareAsync()
                 mediaPlayer = mp
+                mp.start()
+                if (visualText != null) {
+                    val safeText = visualText.replace("'", "\\'")
+                    webView.evaluateJavascript(
+                        "window.showAtlasSpeech && window.showAtlasSpeech('$safeText')",
+                        null
+                    )
+                }
             } catch (_: Exception) {
                 onDone?.invoke()
             }
@@ -281,9 +304,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun playVoice(kind: String) {
             when (kind) {
-                "inactivo" -> playNativeAudio("atlas_inactivo.mp3", "¿Vas a seguir viendo la tele?")
-                "contigo"  -> playNativeAudio("atlas_contigo.mp3", "ATLAS contigo")
-                else       -> playNativeAudio("atlas_hola.mp3", "Hola, bienvenido")
+                "inactivo" -> playRawAudio(R.raw.atlas_inactivo, "¿Vas a seguir viendo la tele?")
+                "contigo"  -> playRawAudio(R.raw.atlas_contigo, "ATLAS contigo")
+                else       -> playRawAudio(R.raw.atlas_hola, "Hola, bienvenido")
             }
         }
 
