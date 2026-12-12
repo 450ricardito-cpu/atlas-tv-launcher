@@ -6,187 +6,472 @@
 <title>ATLAS TV</title>
 <style>
   :root {
-    --accent: #00e5ff;
-    --accent2: #10e88a;
-    --bg: #05070e;
-    --card-bg: rgba(16, 22, 38, 0.72);
-    --card-border: rgba(255, 255, 255, 0.12);
-    --radius: 26px;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --mint: #10e88a;
+    --bg: #060911;
+    --surface: rgba(17, 24, 39, 0.62);
+    --surface-hover: rgba(30, 41, 59, 0.88);
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --icon-radius: 22px;
+    --tile-w: 138px;
+    --tile-h: 138px;
+    --icon-size: 68px;
   }
+
+  /* Formas seleccionables */
+  body[data-shape="squircle"] { --icon-radius: 22px; --tile-w: 138px; --tile-h: 138px; --icon-size: 68px; }
+  body[data-shape="circle"]   { --icon-radius: 50%;  --tile-w: 136px; --tile-h: 136px; --icon-size: 72px; }
+  body[data-shape="banner"]   { --icon-radius: 18px; --tile-w: 196px; --tile-h: 118px; --icon-size: 58px; }
+  body[data-shape="square"]   { --icon-radius: 12px; --tile-w: 136px; --tile-h: 136px; --icon-size: 66px; }
+
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    font-family: 'Segoe UI', Roboto, Inter, sans-serif;
-    color: #f8fafc;
+    font-family: 'Google Sans', 'Segoe UI', Roboto, Inter, system-ui, sans-serif;
+    color: var(--text);
     background: var(--bg);
   }
+
   #bg-layer {
     position: fixed; inset: 0; z-index: 0;
     background:
-      radial-gradient(circle at 18% 20%, rgba(0, 229, 255, 0.18), transparent 45%),
-      radial-gradient(circle at 82% 78%, rgba(168, 85, 247, 0.18), transparent 45%),
-      linear-gradient(135deg, #05070e 0%, #0b1120 55%, #060913 100%);
+      radial-gradient(ellipse 65% 55% at 15% 15%, rgba(56, 189, 248, 0.16), transparent 65%),
+      radial-gradient(ellipse 55% 55% at 88% 82%, rgba(99, 102, 241, 0.18), transparent 65%),
+      radial-gradient(ellipse 40% 40% at 55% 45%, rgba(16, 232, 138, 0.06), transparent 70%),
+      linear-gradient(160deg, #05070e 0%, #0b1222 50%, #070a13 100%);
     background-size: cover;
     background-position: center;
-    transition: background-image 0.4s ease;
+    transition: background-image 0.45s ease;
   }
-  #bg-dim {
+
+  #bg-vignette {
     position: fixed; inset: 0; z-index: 1;
-    background: rgba(5, 7, 14, 0.48);
-    backdrop-filter: blur(4px);
+    background: linear-gradient(
+      180deg,
+      rgba(5, 8, 16, 0.72) 0%,
+      rgba(5, 8, 16, 0.28) 42%,
+      rgba(5, 8, 16, 0.88) 100%
+    );
   }
+
   #shell {
     position: relative; z-index: 2;
     width: 100%; height: 100%;
-    padding: 36px 54px 30px;
-    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 30px 52px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
+
+  /* Barra superior limpia estilo Google TV */
   header {
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .brand {
-    display: flex; align-items: center; gap: 14px;
-  }
-  .brand-badge {
-    width: 46px; height: 46px; border-radius: 14px;
-    background: linear-gradient(135deg, #00e5ff, #6366f1);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 22px; color: #05070e;
-    box-shadow: 0 8px 24px rgba(0, 229, 255, 0.35);
-  }
-  .brand-title { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
-  .brand-sub { font-size: 13px; color: #94a3b8; }
-  .clock-box { text-align: right; }
-  #clock-time { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
-  #clock-date { font-size: 13px; color: #cbd5e1; text-transform: capitalize; }
-
-  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
-  .section-lbl {
-    font-size: 14px; font-weight: 700; letter-spacing: 1.6px;
-    text-transform: uppercase; color: #94a3b8;
-  }
-  #apps-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 20px;
-    max-height: 58vh;
-    overflow-y: auto;
-    padding: 8px 4px;
-  }
-  .app-card {
-    background: var(--card-bg);
-    border: 2px solid var(--card-border);
-    border-radius: var(--radius);
-    padding: 20px 14px;
-    display: flex; flex-direction: column; align-items: center; gap: 12px;
-    cursor: pointer; outline: none;
-    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-    backdrop-filter: blur(12px);
-  }
-  .app-card img {
-    width: 72px; height: 72px; border-radius: 18px; object-fit: cover;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
-  }
-  .app-card span {
-    font-size: 15px; font-weight: 700; text-align: center;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-  }
-  .app-card:focus, .app-card:hover, .app-card.focused {
-    transform: scale(1.07);
-    border-color: var(--accent);
-    background: rgba(20, 32, 56, 0.92);
-    box-shadow: 0 12px 32px rgba(0, 229, 255, 0.28);
   }
 
-  footer {
-    display: flex; align-items: center; justify-content: space-between;
-    padding-right: 110px;
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
   }
-  .dock {
-    display: flex; gap: 12px; flex-wrap: wrap;
-  }
-  .dock-btn {
-    background: rgba(15, 23, 42, 0.85);
-    border: 2px solid rgba(255,255,255,0.14);
-    color: #f8fafc;
+
+  .profile-pill {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 7px 16px 7px 8px;
     border-radius: 999px;
-    padding: 11px 20px;
-    font-size: 14px; font-weight: 700;
-    cursor: pointer; outline: none;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(14px);
+  }
+
+  .profile-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8, #6366f1);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 15px; color: #05070e;
+  }
+
+  .profile-meta { display: flex; flex-direction: column; line-height: 1.15; }
+  .profile-name { font-size: 14px; font-weight: 700; letter-spacing: 0.2px; }
+  .profile-sub {
+    font-size: 11px; color: var(--mint); font-weight: 600;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .profile-sub::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--mint); box-shadow: 0 0 8px var(--mint);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    backdrop-filter: blur(12px);
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .chip-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .chip-btn:focus, .chip-btn:hover {
+    transform: translateY(-1px) scale(1.04);
+    background: rgba(56, 189, 248, 0.18);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .clock-box { text-align: right; line-height: 1.15; }
+  #clock-time { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  #clock-date { font-size: 12px; color: var(--muted); text-transform: capitalize; margin-top: 2px; }
+
+  /* Zona central-superior: Aplicaciones sin anuncios */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 12px 0;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #f1f5f9;
+  }
+
+  #shape-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  #apps-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+    max-height: 54vh;
+    overflow-y: auto;
+    padding: 12px 6px;
+    scrollbar-width: none;
+  }
+  #apps-grid::-webkit-scrollbar { display: none; }
+
+  .app-card {
+    width: var(--tile-w);
+    height: var(--tile-h);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--icon-radius);
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    outline: none;
+    backdrop-filter: blur(16px);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.2s ease,
+                background 0.2s ease,
+                box-shadow 0.2s ease,
+                border-radius 0.25s ease,
+                width 0.25s ease,
+                height 0.25s ease;
+  }
+
+  .app-icon-wrap {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border-radius: calc(var(--icon-radius) * 0.72);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+    transition: border-radius 0.25s ease, transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  body[data-shape="circle"] .app-icon-wrap { border-radius: 50%; }
+
+  .app-icon-wrap img,
+  .app-icon-wrap svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .app-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #e2e8f0;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .app-card:focus,
+  .app-card:hover {
+    transform: translateY(-4px) scale(1.07);
+    border-color: var(--accent);
+    background: var(--surface-hover);
+    box-shadow: 0 16px 36px rgba(56, 189, 248, 0.24), 0 0 0 1px rgba(56, 189, 248, 0.35);
+  }
+
+  /* Barra inferior limpia: Entradas HDMI / USB / AV / Ajustes */
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 112px;
+  }
+
+  .inputs-dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(16px);
+    flex-wrap: wrap;
+  }
+
+  .dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border: 1.5px solid transparent;
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 8px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
     transition: all 0.16s ease;
   }
+  .dock-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
   .dock-btn:focus, .dock-btn:hover {
-    border-color: var(--accent2);
-    background: rgba(16, 232, 138, 0.16);
-    transform: translateY(-2px);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.10);
+    border-color: rgba(56, 189, 248, 0.75);
+    transform: translateY(-1px);
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.12);
   }
 
   /* Burbuja animada de ATLAS en la esquina inferior derecha */
+  #atlas-orb-wrap {
+    position: fixed;
+    right: 34px;
+    bottom: 26px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #atlas-orb-label {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    opacity: 0;
+    transform: translateX(8px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    backdrop-filter: blur(12px);
+  }
+
+  #atlas-orb-wrap:hover #atlas-orb-label,
+  #atlas-orb:focus ~ #atlas-orb-label,
+  #atlas-orb-wrap:focus-within #atlas-orb-label {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
   #atlas-orb {
-    position: fixed; right: 34px; bottom: 26px; z-index: 20;
-    width: 76px; height: 76px; border-radius: 50%;
-    border: 2px solid rgba(0, 229, 255, 0.75);
-    background: radial-gradient(circle at 35% 30%, #38bdf8, #4f46e5 58%, #0f172a 100%);
-    box-shadow: 0 0 28px rgba(0, 229, 255, 0.55), inset 0 0 16px rgba(255,255,255,0.35);
-    cursor: pointer; outline: none;
-    display: flex; align-items: center; justify-content: center;
-    animation: orbFloat 3.2s ease-in-out infinite, orbPulse 2.4s ease-in-out infinite;
-    transition: transform 0.2s ease;
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: orbFloat 3.4s ease-in-out infinite;
+    transition: transform 0.22s ease;
+    order: 2;
   }
-  #atlas-orb::after {
-    content: "A";
-    font-weight: 900; font-size: 28px; color: #ffffff;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+
+  #atlas-orb-label { order: 1; }
+
+  .orb-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #00e5ff, #6366f1, #10e88a, #38bdf8, #00e5ff);
+    animation: orbSpin 4.5s linear infinite;
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.55));
   }
-  #atlas-orb:focus, #atlas-orb:hover {
-    transform: scale(1.14);
-    border-color: #10e88a;
-    box-shadow: 0 0 38px rgba(16, 232, 138, 0.75);
+
+  .orb-core {
+    position: relative;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #1e293b, #090d1a 78%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.35);
   }
+
+  .orb-core svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  #atlas-orb:focus,
+  #atlas-orb:hover {
+    transform: scale(1.12);
+  }
+  #atlas-orb:focus .orb-ring,
+  #atlas-orb:hover .orb-ring {
+    filter: drop-shadow(0 0 26px rgba(16, 232, 138, 0.85));
+  }
+
   @keyframes orbFloat {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-6px); }
   }
-  @keyframes orbPulse {
-    0%, 100% { box-shadow: 0 0 24px rgba(0,229,255,0.5); }
-    50% { box-shadow: 0 0 40px rgba(168,85,247,0.8); }
+  @keyframes orbSpin {
+    to { transform: rotate(360deg); }
   }
 
   /* Modal de ATLAS en vivo */
   #atlas-modal {
-    position: fixed; inset: 28px; z-index: 30;
+    position: fixed;
+    inset: 24px;
+    z-index: 30;
     background: #070b14;
-    border: 2px solid rgba(0, 229, 255, 0.45);
-    border-radius: 24px;
-    box-shadow: 0 24px 70px rgba(0,0,0,0.85);
-    display: none; flex-direction: column; overflow: hidden;
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    border-radius: 22px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
   }
+
   #atlas-modal-bar {
-    height: 48px; padding: 0 18px;
+    height: 48px;
+    padding: 0 18px;
     background: #0f172a;
-    display: flex; align-items: center; justify-content: space-between;
-    font-weight: 700; font-size: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 14px;
   }
+
   #atlas-close {
-    background: #ef4444; color: #fff; border: none; border-radius: 999px;
-    padding: 6px 14px; font-weight: 700; cursor: pointer;
+    background: rgba(239, 68, 68, 0.9);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
   }
+  #atlas-close:focus, #atlas-close:hover { background: #ef4444; transform: scale(1.04); }
+
   #atlas-frame { flex: 1; width: 100%; border: none; background: #05070e; }
+  #bg-file-input { display: none; }
 </style>
 </head>
-<body>
+<body data-shape="squircle">
   <div id="bg-layer"></div>
-  <div id="bg-dim"></div>
+  <div id="bg-vignette"></div>
+  <input id="bg-file-input" type="file" accept="image/*" />
 
   <div id="shell">
     <header>
-      <div class="brand">
-        <div class="brand-badge">A</div>
-        <div>
-          <div class="brand-title">ATLAS TV</div>
-          <div class="brand-sub">Pantalla limpia · Sin anuncios</div>
+      <div class="header-left">
+        <div class="profile-pill">
+          <div class="profile-avatar">A</div>
+          <div class="profile-meta">
+            <span class="profile-name">ATLAS TV</span>
+            <span class="profile-sub">Inicio limpio</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="chip-btn nav-item" onclick="pickBg()">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
+            <span>Fondo</span>
+          </button>
+          <button class="chip-btn nav-item" onclick="cycleShape()">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="4"/><rect x="3" y="13" width="8" height="8" rx="2"/><circle cx="17" cy="17" r="4"/></svg>
+            <span id="shape-btn-lbl">Forma: Squircle</span>
+          </button>
+          <button class="chip-btn nav-item" onclick="loadApps()">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <span>Actualizar</span>
+          </button>
         </div>
       </div>
+
       <div class="clock-box">
         <div id="clock-time">--:--</div>
         <div id="clock-date">Cargando...</div>
@@ -194,35 +479,89 @@
     </header>
 
     <main>
-      <div class="section-lbl">Tus Aplicaciones</div>
+      <div class="section-head">
+        <div class="section-title">Tus aplicaciones</div>
+        <div id="shape-pill">Estilo: Squircle</div>
+      </div>
       <div id="apps-grid"></div>
     </main>
 
     <footer>
-      <div class="dock">
-        <button class="dock-btn focusable" onclick="pickBg()">🖼️ Cambiar Fondo</button>
-        <button class="dock-btn focusable" onclick="cycleShape()">🎨 Forma de Íconos</button>
-        <button class="dock-btn focusable" onclick="openInputs()">📺 Entradas / Pantalla</button>
-        <button class="dock-btn focusable" onclick="openSettings()">⚙️ Ajustes TV</button>
-        <button class="dock-btn focusable" onclick="loadApps()">🔄 Recargar</button>
+      <div class="inputs-dock">
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>HDMI 1</span>
+        </button>
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>HDMI 2</span>
+        </button>
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>AV</span>
+        </button>
+        <button class="dock-btn nav-item" onclick="openInputs()">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-3-3m3 3l3-3"/><rect x="5" y="17" width="14" height="4" rx="1"/></svg>
+          <span>USB</span>
+        </button>
+        <div class="dock-sep"></div>
+        <button class="dock-btn nav-item" onclick="openSettings()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Ajustes TV</span>
+        </button>
       </div>
     </footer>
   </div>
 
-  <button id="atlas-orb" class="focusable" title="Abrir ATLAS" onclick="openAtlas()"></button>
+  <div id="atlas-orb-wrap">
+    <button id="atlas-orb" class="nav-item" title="Abrir ATLAS" onclick="openAtlas()">
+      <span class="orb-ring"></span>
+      <span class="orb-core">
+        <svg viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="atlasGrad" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="50%" stop-color="#a5b4fc"/>
+              <stop offset="100%" stop-color="#10e88a"/>
+            </linearGradient>
+          </defs>
+          <path d="M32 10L14 52h8.5l4-10h11l4 10H50L32 10zm-2.8 25L32 27.2 34.8 35h-5.6z" fill="url(#atlasGrad)"/>
+        </svg>
+      </span>
+    </button>
+    <span id="atlas-orb-label">ATLAS AI</span>
+  </div>
 
   <div id="atlas-modal">
     <div id="atlas-modal-bar">
-      <span>🧠 ATLAS AI en vivo (pulsa Atrás para minimizar)</span>
-      <button id="atlas-close" onclick="closeAtlas()">✕ Cerrar</button>
+      <span>ATLAS AI en vivo — Pulsa Atrás para volver</span>
+      <button id="atlas-close" onclick="closeAtlas()">Cerrar</button>
     </div>
     <iframe id="atlas-frame" src="about:blank"></iframe>
   </div>
 
 <script>
-  const SHAPES = ["26px", "10px", "999px"];
-  let shapeIdx = Number(localStorage.getItem("atlas_tv_shape") || 0);
-  document.documentElement.style.setProperty("--radius", SHAPES[shapeIdx % SHAPES.length]);
+  const SHAPES = [
+    { key: "squircle", label: "Squircle" },
+    { key: "circle",   label: "Círculo" },
+    { key: "banner",   label: "Banner TV" },
+    { key: "square",   label: "Cuadrado" }
+  ];
+  let shapeIdx = Number(localStorage.getItem("atlas_tv_shape") || 0) % SHAPES.length;
+
+  function applyShape() {
+    const s = SHAPES[shapeIdx];
+    document.body.setAttribute("data-shape", s.key);
+    document.getElementById("shape-btn-lbl").textContent = "Forma: " + s.label;
+    document.getElementById("shape-pill").textContent = "Estilo: " + s.label;
+  }
+  applyShape();
+
+  function cycleShape() {
+    shapeIdx = (shapeIdx + 1) % SHAPES.length;
+    localStorage.setItem("atlas_tv_shape", String(shapeIdx));
+    applyShape();
+  }
 
   function updateClock() {
     const now = new Date();
@@ -235,23 +574,37 @@
   setInterval(updateClock, 15000);
 
   window.applySavedBg = function() {
+    let url = "";
     if (window.AtlasTV && AtlasTV.getSavedBg) {
-      const url = AtlasTV.getSavedBg();
-      if (url) {
-        document.getElementById("bg-layer").style.backgroundImage = `url('${url}')`;
-      }
+      url = AtlasTV.getSavedBg();
+    } else {
+      url = localStorage.getItem("atlas_tv_bg") || "";
+    }
+    if (url) {
+      document.getElementById("bg-layer").style.backgroundImage = `url('${url}')`;
     }
   };
 
   function pickBg() {
-    if (window.AtlasTV && AtlasTV.pickBackgroundImage) AtlasTV.pickBackgroundImage();
+    if (window.AtlasTV && AtlasTV.pickBackgroundImage) {
+      AtlasTV.pickBackgroundImage();
+    } else {
+      document.getElementById("bg-file-input").click();
+    }
   }
 
-  function cycleShape() {
-    shapeIdx = (shapeIdx + 1) % SHAPES.length;
-    localStorage.setItem("atlas_tv_shape", String(shapeIdx));
-    document.documentElement.style.setProperty("--radius", SHAPES[shapeIdx]);
-  }
+  document.getElementById("bg-file-input").addEventListener("change", function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        localStorage.setItem("atlas_tv_bg", ev.target.result);
+      } catch (_) {}
+      document.getElementById("bg-layer").style.backgroundImage = `url('${ev.target.result}')`;
+    };
+    reader.readAsDataURL(file);
+  });
 
   function openInputs() { if (window.AtlasTV) AtlasTV.openInputsOrDisplay(); }
   function openSettings() { if (window.AtlasTV) AtlasTV.openSettings(); }
@@ -280,6 +633,18 @@
     return false;
   };
 
+  function demoSvg(name) {
+    const map = {
+      "YouTube": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#dc2626"/><polygon points="26,20 46,32 26,44" fill="#ffffff"/></svg>`,
+      "Netflix": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#09090b"/><path d="M20 12h8l16 40h-8L20 12z" fill="#ef4444"/><rect x="20" y="12" width="7" height="40" fill="#b91c1c"/><rect x="37" y="12" width="7" height="40" fill="#b91c1c"/></svg>`,
+      "Prime Video": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0284c7"/><path d="M18 36c9 7 19 7 28 0" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/><text x="32" y="28" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" font-family="sans-serif">prime</text></svg>`,
+      "Disney+": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#1e3a8a"/><path d="M16 36a18 14 0 0 1 32-4" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round"/><text x="32" y="42" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" font-family="sans-serif">D+</text></svg>`,
+      "Spotify": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#16a34a"/><path d="M18 25c10-3 20-2 29 3M20 34c8-2 16-2 24 2M22 42c7-1.5 13-1 19 2" stroke="#052e16" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+      "Navegador": `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f172a"/><circle cx="32" cy="32" r="18" stroke="#38bdf8" stroke-width="3" fill="none"/><ellipse cx="32" cy="32" rx="8" ry="18" stroke="#38bdf8" stroke-width="2.2" fill="none"/><line x1="14" y1="32" x2="50" y2="32" stroke="#38bdf8" stroke-width="2.2"/></svg>`
+    };
+    return map[name] || `<svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#1e293b"/><text x="32" y="39" text-anchor="middle" fill="#38bdf8" font-size="24" font-weight="800" font-family="sans-serif">${(name[0] || "A").toUpperCase()}</text></svg>`;
+  }
+
   function loadApps() {
     const grid = document.getElementById("apps-grid");
     grid.innerHTML = "";
@@ -291,23 +656,81 @@
         { name: "YouTube", pkg: "yt", icon: "" },
         { name: "Netflix", pkg: "nf", icon: "" },
         { name: "Prime Video", pkg: "pv", icon: "" },
+        { name: "Disney+", pkg: "dp", icon: "" },
+        { name: "Spotify", pkg: "sp", icon: "" },
         { name: "Navegador", pkg: "br", icon: "" }
       ];
     }
     apps.forEach((app, i) => {
       const btn = document.createElement("button");
-      btn.className = "app-card focusable";
+      btn.className = "app-card nav-item";
       btn.onclick = () => window.AtlasTV && AtlasTV.launchApp(app.pkg);
-      const img = document.createElement("img");
-      img.src = app.icon || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72'><rect width='72' height='72' rx='18' fill='%231e293b'/><text x='50%' y='56%' dominant-baseline='middle' text-anchor='middle' fill='%2300e5ff' font-size='28' font-family='sans-serif'>" + encodeURIComponent(app.name[0] || "A") + "</text></svg>";
+
+      const wrap = document.createElement("div");
+      wrap.className = "app-icon-wrap";
+      if (app.icon) {
+        const img = document.createElement("img");
+        img.src = app.icon;
+        wrap.appendChild(img);
+      } else {
+        wrap.innerHTML = demoSvg(app.name);
+      }
+
       const sp = document.createElement("span");
+      sp.className = "app-name";
       sp.textContent = app.name;
-      btn.appendChild(img);
+
+      btn.appendChild(wrap);
       btn.appendChild(sp);
       grid.appendChild(btn);
       if (i === 0) btn.focus();
     });
   }
+
+  // Navegación espacial fluida con flechas del control remoto (D-Pad)
+  document.addEventListener("keydown", function(e) {
+    if (document.getElementById("atlas-modal").style.display === "flex") return;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    const items = Array.from(document.querySelectorAll(".nav-item")).filter(el => el.offsetParent !== null);
+    const cur = document.activeElement;
+    if (!items.includes(cur)) {
+      if (items[0]) items[0].focus();
+      e.preventDefault();
+      return;
+    }
+    const r = cur.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const el of items) {
+      if (el === cur) continue;
+      const er = el.getBoundingClientRect();
+      const ex = er.left + er.width / 2;
+      const ey = er.top + er.height / 2;
+      const dx = ex - cx;
+      const dy = ey - cy;
+
+      if (e.key === "ArrowRight" && dx <= 8) continue;
+      if (e.key === "ArrowLeft"  && dx >= -8) continue;
+      if (e.key === "ArrowDown"  && dy <= 8) continue;
+      if (e.key === "ArrowUp"    && dy >= -8) continue;
+
+      const primary = (e.key === "ArrowLeft" || e.key === "ArrowRight") ? Math.abs(dx) : Math.abs(dy);
+      const secondary = (e.key === "ArrowLeft" || e.key === "ArrowRight") ? Math.abs(dy) : Math.abs(dx);
+      const score = primary + secondary * 2.4;
+      if (score < bestScore) {
+        bestScore = score;
+        best = el;
+      }
+    }
+    if (best) {
+      best.focus();
+      best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+      e.preventDefault();
+    }
+  });
 
   window.applySavedBg();
   loadApps();
